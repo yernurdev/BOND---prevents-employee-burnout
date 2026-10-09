@@ -1,0 +1,127 @@
+# BOND — Burnout Prevention & Workload Optimization System
+
+BOND is a client-server system designed to detect cognitive fatigue and optimize workload distribution using passive computer interaction telemetry (keystroke dynamics, cursor movement, window switching frequency).
+
+The system relies on statistical anomaly detection (Z-scores) relative to an individual behavioral baseline, without recording screen content or capturing typed text (Privacy-by-Design).
+
+---
+
+## 1. Description
+
+Traditional time trackers log activity by recording screens, taking webcam snapshots, or logging keystrokes. BOND uses **digital phenotyping**: evaluating *how* a person interacts with input devices rather than *what* they are doing.
+
+A background agent collects low-level interaction metrics:
+* Key dwell time (duration a key is depressed)
+* Flight time (intervals between consecutive keystrokes)
+* Error rate / backspace usage frequency
+* Mouse trajectory curvature and velocity
+* Active window switching frequency
+
+The backend processes aggregated telemetry batches, tracks individual baselines, and flags anomalies indicating cognitive exhaustion.
+
+---
+
+## 2. Problem Statement
+
+1. **Delayed and Subjective Diagnostics:** Standard HR surveys and 1-on-1 meetings occur infrequently and suffer from subjective bias; employees often report fatigue only after performance drops or burnout occurs.
+2. **Intrusive Surveillance Tools:** Existing commercial solutions (Time Doctor, ActivTrak, Hubstaff) rely on invasive methods (screen captures, keyloggers, activity percentage trackers). This damages employee trust and violates privacy regulations (GDPR).
+3. **Static Task Allocation:** Task trackers (Jira, Linear) do not account for cognitive capacity fluctuations during the workday, often routing demanding tasks during peak fatigue.
+
+---
+
+## 3. Target Users
+
+| Role | Access Level | Description |
+| :--- | :--- | :--- |
+| **Employee** | Private access to personal metrics | Views personal fatigue trends, baseline deviation (Z-score), break reminders, and work-rest balance statistics. Individual data is not exposed to management. |
+| **Team Lead / Manager** | Aggregated & anonymized team overview | Views team-level capacity metrics and risk indicators to balance sprint workloads. No access to individual raw metrics, personal timelines, or activity logs. |
+| **HR / Administrator** | High-level organizational metrics | Monitors department-level burnout risk trends and retention indicators. |
+
+---
+
+## 4. Expected Outcomes
+
+* **Passive Fatigue Detection:** Identification of cognitive fatigue patterns from input telemetry without requiring manual user input or check-in surveys.
+* **Privacy Guarantees:** Zero screen captures, zero text logging, and zero inspection of window contents. Telemetry is aggregated into statistical features (means, variances, Z-scores).
+* **Adaptive Task Prioritization:** Task reordering recommendations that align demanding tasks with high-focus intervals and routine work with lower-energy intervals.
+* **Objective Baseline Calibration:** Unsupervised baseline normalization adapted to each individual's normal working patterns.
+
+---
+
+## 5. Team & Responsibilities
+
+*TBD — Team members and responsibilities to be recorded in BURN-2.*
+
+---
+
+## 6. Supervisor
+
+* **Academic / Project Supervisor:** Nursultan Khaimuldin Gazizovich
+
+---
+
+## 7. Scope & Status
+
+* **Current Stage:** Pre-defense 1 (Diploma Project)
+* **Milestones:**
+  * [x] Problem formulation and technical requirements specification
+  * [x] Monorepo structure, environment configurations, and CI/CD baseline
+  * [ ] Behavioral biometrics and digital phenotyping literature review
+  * [ ] Protobuf definitions (`.proto`) and gRPC microservice scaffolding
+  * [ ] Desktop telemetry agent prototype (macOS / Windows / Linux)
+  * [ ] Baseline calculation and Z-score anomaly pipeline
+  * [ ] Web dashboard MVP (employee view & aggregated manager view)
+  * [ ] Task reordering service integration (Jira / Linear mock)
+
+---
+
+## 8. Technologies
+
+### Desktop Agent
+* **Language & Runtime:** Python 3.11+
+* **Input Hooking:** `pynput` (keystroke flight/dwell timing, mouse trajectory)
+* **System Tray:** `pystray`
+* **Transport:** `httpx` (asynchronous REST batch delivery)
+* **Packaging:** PyInstaller
+
+### Frontend Dashboard
+* **Framework:** React 18, TypeScript, Vite
+* **State Management:** Zustand, TanStack Query
+* **Visualizations:** Recharts
+* **UI Components & Styling:** Ant Design, CSS Modules
+
+### Backend (Golang Microservices)
+* **API Gateway:** Go (Gin), JWT authentication, RBAC, WebSockets
+* **Telemetry Service:** Go (`pgx`), baseline tracking, Z-score computation
+* **Task Service:** Go, task reordering engine, Jira/Linear mock client
+
+### ML Service
+* **Framework:** Python, FastAPI, gRPC
+* **Algorithms:** scikit-learn, LightGBM (unsupervised anomaly detection)
+* **Environment:** Jupyter Notebooks (training/experiments)
+
+### Infrastructure & Communication
+* **External API:** REST / JSON (Agent → Gateway, Web Dashboard → Gateway)
+* **Internal Communication:** gRPC + Protocol Buffers (`.proto`)
+* **Message Broker:** NATS JetStream (asynchronous processing of 5-minute telemetry batches)
+* **Database:** PostgreSQL (separate schemas per service)
+* **Deployment:** Docker Compose
+
+---
+
+## 9. Links
+
+* **Issue Tracker (YouTrack):** *TBD — Project board to be linked in BURN-2*
+* **Project Specifications:** [preventiion-employee-burnout.md](preventiion-employee-burnout.md)
+* **Documentation:** [docs/](docs/)
+* **Architecture Diagrams:** [diagrams/](diagrams/)
+
+---
+
+## 10. Setup, Run & Test
+
+### Prerequisites
+* Docker & Docker Compose (v2.0+)
+* Go (1.21+)
+* Python (3.11+)
+* Node.js (18+) & npm
