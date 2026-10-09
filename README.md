@@ -111,7 +111,7 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 
 ## 9. Links
 
-* **Issue Tracker (YouTrack):** *TBD — Project board to be linked in BURN-2*
+* **Issue Tracker (YouTrack):** [YouTrack Project Board](https://yakarta.youtrack.cloud/agiles/177-26/current)
 * **Project Specifications:** [preventiion-employee-burnout.md](preventiion-employee-burnout.md)
 * **Documentation:** [docs/](docs/)
 * **Architecture Diagrams:** [diagrams/](diagrams/)
