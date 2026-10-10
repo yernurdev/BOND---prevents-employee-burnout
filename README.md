@@ -50,7 +50,16 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 
 ## 5. Team & Responsibilities
 
-*TBD — Team members and responsibilities to be recorded in BURN-2.*
+* **Baktiyar Kuanysh** — *Backend, Systems & AI Engineer*
+  * Microservices architecture (Golang)
+  * Telemetry ingestion pipelines and core calculation logic (Golang)
+  * Machine learning models and baseline anomaly detection (Python, LightGBM)
+  * NATS JetStream event streaming, PostgreSQL schema design, and gRPC contracts
+
+* **Yernur Syrlibayev** — *Frontend, Desktop UI & Product Engineer*
+  * Web dashboard and data visualization (React, TypeScript, Vite)
+  * Desktop telemetry agent and system tray service (Python, PyInstaller)
+  * State management, API integration, and UI design system (Ant Design, Zustand, Recharts)
 
 ---
 
