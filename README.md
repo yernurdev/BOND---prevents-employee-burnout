@@ -125,6 +125,8 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 * **Project Specifications:** [preventiion-employee-burnout.md](preventiion-employee-burnout.md)
 * **Documentation:** [docs/](docs/)
 * **Architecture Diagrams:** [diagrams/](diagrams/)
+* **UX-Prototype(pre-defence-1):** [Vercel-deployed-prototype](https://bond-ui-prototype.vercel.app/)
+* **Figma:** [Figma](https://www.figma.com/design/rMMjStoaMq3Bik46O1pry9/Untitled?node-id=1-2&t=ptVnYGmd7yEodpY1-1)
 
 ---
 
@@ -134,4 +136,3 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 * Docker & Docker Compose (v2.0+)
 * Go (1.21+)
 * Python (3.11+)
-* Node.js (18+) & npm
