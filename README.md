@@ -73,11 +73,18 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 
 * **Current Stage:** Pre-defense 1 (Diploma Project)
 * **Milestones:**
-  * [x] Problem formulation and technical requirements specification
+  * [x] Problem formulation and project proposal ([docs/ProjectProposal.md](docs/ProjectProposal.md))
   * [x] Monorepo structure, environment configurations, and CI/CD baseline
-  * [ ] Behavioral biometrics and digital phenotyping literature review
+  * [x] Literature review and analysis table ([docs/literature-review.md](docs/literature-review.md))
+  * [x] Existing systems and technology comparisons ([docs/existing-systems-comparison.md](docs/existing-systems-comparison.md), [docs/Techology_comparison.md](docs/Techology_comparison.md))
+  * [x] User interviews ([docs/interview_full.md](docs/interview_full.md))
+  * [x] Requirements specification with acceptance criteria ([docs/BOND_Requirements.md](docs/BOND_Requirements.md))
+  * [x] Architecture and diagrams ([docs/architecture.md](docs/architecture.md), [diagrams/](diagrams/))
+  * [x] Use cases and UX prototype ([docs/Use-cases.md](docs/Use-cases.md), [prototype](https://bond-ui-prototype.vercel.app/))
+  * [x] Verification and evaluation plan ([docs/Verification_Plan.md](docs/Verification_Plan.md))
+  * [x] Risk register, dependencies and milestones ([docs/project-management.md](docs/project-management.md))
   * [ ] Protobuf definitions (`.proto`) and gRPC microservice scaffolding
-  * [ ] Desktop telemetry agent prototype (macOS / Windows / Linux)
+  * [ ] Desktop telemetry agent prototype (macOS / Windows)
   * [ ] Baseline calculation and Z-score anomaly pipeline
   * [ ] Web dashboard MVP (employee view & aggregated manager view)
   * [ ] Task reordering service integration (Jira / Linear mock)
@@ -131,6 +138,8 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 ---
 
 ### Risk register, dependencies and milestones
+
+**Project management plan:** [docs/project-management.md](docs/project-management.md) — risks, dependencies, milestones and next tasks.
 
 **Issue Tracker (YouTrack,Sprint 002):** [YouTrack Project Board for 002 sprint](https://yakarta.youtrack.cloud/agiles/177-26/180-295)
 
