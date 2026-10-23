@@ -1,0 +1,56 @@
+@startuml system-context
+' BOND - System context diagram (draft)
+title BOND - System context
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam rectangle {
+  RoundCorner 12
+}
+skinparam rectangle<<system>> {
+  BackgroundColor #DCE8F7
+  BorderColor #2F5D8A
+  BorderThickness 2
+  FontSize 15
+}
+skinparam rectangle<<external>> {
+  BackgroundColor #F2F2F2
+  BorderColor #777777
+}
+skinparam rectangle<<optional>> {
+  BackgroundColor #FFFFFF
+  BorderColor #999999
+  BorderStyle dashed
+}
+skinparam actor {
+  BorderColor #2F5D8A
+}
+left to right direction
+
+actor "Employee" as emp
+actor "Team Lead / HR" as tl
+actor "Administrator" as adm
+
+rectangle "**BOND**\nprivacy-first service that estimates\nfatigue-risk indicators from computer\ninteraction rhythm and supports\nworkload planning" <<system>> as bond
+
+rectangle "**Operating system APIs**\n(Windows, macOS)\ninput hooks, active window,\nidle time" <<external>> as os
+rectangle "**Notification channel**\nOS tray and\nnotification centre" <<external>> as notif
+rectangle "**Task tracker**\nJira / Linear\n(mock client in this project)" <<optional>> as tracker
+rectangle "**Calendar / communication tools**\nOutlook, Google Calendar, Slack\n(optional, not in prototype)" <<optional>> as cal
+
+emp --> bond : consent, pause, delete,\nview own status
+tl --> bond : view team aggregates\n(groups of 5+ only)
+adm --> bond : accounts, thresholds,\nretention
+
+bond --> os : read key timing, mouse\nmovement, active-window category
+bond --> notif : daily summary,\nalerts
+bond ..> tracker : read tasks\n(read-only)
+bond ..> cal : busy times\n(optional)
+
+note bottom of bond
+  No screenshots, no typed text,
+  no window titles or URLs.
+  Indicators only, no diagnosis.
+end note
+@enduml
