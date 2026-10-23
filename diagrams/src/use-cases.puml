@@ -1,0 +1,72 @@
+@startuml use-cases
+' BOND - Use case diagram
+title BOND - Use case diagram
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam usecase {
+  BackgroundColor #EEF3FA
+  BorderColor #2F5D8A
+}
+skinparam rectangle {
+  BorderColor #2F5D8A
+}
+left to right direction
+
+actor "Employee" as emp
+actor "Team Lead /\nManager" as tl
+actor "HR /\nAdministrator" as hr
+actor "System\n(scheduler)" as sys
+
+rectangle "BOND" {
+  usecase "UC-01 View personal\nworkload and risk status" as UC1
+  usecase "UC-02 Receive and\nacknowledge an alert" as UC2
+  usecase "UC-03 View\nrecommendations" as UC3
+  usecase "UC-04 Configure privacy\nand data sharing" as UC4
+  usecase "UC-05 Delete own data" as UC5
+  usecase "UC-06 View aggregated\nteam trends" as UC6
+  usecase "UC-07 Configure\nthresholds" as UC7
+  usecase "UC-08 Export report" as UC8
+  usecase "UC-09 Request support" as UC9
+  usecase "UC-10 Answer daily\ncheck-in" as UC10
+}
+
+emp --> UC1
+emp --> UC2
+emp --> UC3
+emp --> UC4
+emp --> UC5
+emp --> UC8
+emp --> UC7
+emp --> UC9
+emp --> UC10
+
+UC2 <-- sys
+UC6 <-- sys
+UC10 <-- sys
+
+tl --> UC6
+tl --> UC8
+hr --> UC6
+hr --> UC7
+hr --> UC9
+
+UC5 .> UC4 : <<extend>>\n(withdraw consent)
+UC3 .> UC1 : <<extend>>
+
+note right of UC6
+  Groups of 5+ active users only.
+  No person-level data.
+end note
+note right of UC7
+  Employee: own working hours,
+  break length, alert limit.
+  HR / Admin: group size (>= 5),
+  retention period.
+end note
+note right of UC9
+  Only by the employee's explicit
+  action; can be withdrawn.
+end note
+@enduml
