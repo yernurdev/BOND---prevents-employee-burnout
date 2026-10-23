@@ -130,6 +130,12 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 
 ---
 
+### Risk register, dependencies and milestones
+
+**Issue Tracker (YouTrack,Sprint 002):** [YouTrack Project Board for 002 sprint](https://yakarta.youtrack.cloud/agiles/177-26/180-295)
+
+---
+
 ## 10. Setup, Run & Test
 
 ### Prerequisites
