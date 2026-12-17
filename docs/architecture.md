@@ -121,33 +121,37 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 | Telemetry → ML | gRPC + Protobuf | `ScoreDay(DailyFeatures) → RiskResult{level, pattern, reasons[]}` |
 | Task → Mock tracker | In-process mock client | `ListTasks(user)`, read-only |
 
-### Batch payload (sketch)
+### Batch payload
+
+The full contract is [`schemas/batch.v1.schema.json`](../schemas/batch.v1.schema.json), with valid and invalid examples and a contract test that Go and Python must both pass (see [`schemas/README.md`](../schemas/README.md)). A typical batch:
 
 ```json
 {
-  "batch_id": "0b7f6c1e-…",
-  "pseudo_user_id": "u_8f3a…",
+  "batch_id": "0b7f6c1e-3a52-4c1d-9e0f-6a7b8c9d0e1f",
+  "pseudo_user_id": "u_8f3a2b1c9d0e",
   "schema_version": 1,
   "windows": [
     {
       "start": "2026-10-23T10:05:00Z",
       "active_seconds": 241,
       "insufficient": false,
+      "outside_working_hours": false,
       "keys_per_min": 58.2,
       "dwell_ms": {"mean": 96.1, "var": 210.4},
       "flight_ms": {"mean": 204.7, "var": 1830.2},
       "correction_rate": 0.083,
+      "mouse_events_per_min": 140.5,
       "mouse_speed_px_s": 412.0,
       "mouse_direction_changes": 37,
       "window_switches": 6,
       "category_minutes": {"Development": 4, "Communication": 1}
     }
   ],
-  "day": {"sessions": 3, "breaks": 2, "after_hours_min": 0}
+  "day": {"date": "2026-10-23", "session_lengths_min": [50, 30], "break_lengths_min": [10], "after_hours_min": 0}
 }
 ```
 
-There is no field for single events, text, process names, titles or URLs (NFR-01–NFR-03).
+A signal turned off by the employee is sent as `null` (FR-39); outside working hours all typing, mouse and app fields are `null` (FR-44). There is no field for single events, text, process names, titles or URLs, and unknown fields are rejected (NFR-01–NFR-03).
 
 ## 5. Data model sketch
 
