@@ -64,11 +64,12 @@ One single-page app with role-based views. Charts use Recharts, client state use
 
 ### 3.4 API Gateway (Go, Gin)
 
-The single entry point for the agent and the dashboard. It provides REST/JSON and WebSocket over TLS, JWT authentication and role checks on every endpoint (NFR-11, NFR-12, NFR-13). No endpoint returns another person's data to any role (FR-23). It validates every batch against the batch schema (NFR-03), publishes it to NATS JetStream, and calls the internal services over gRPC.
+The single entry point for the agent and the dashboard. It provides REST/JSON and WebSocket over TLS, JWT authentication and role checks on every endpoint (NFR-11, NFR-12, NFR-13). An access token is valid for 15 minutes; a refresh token, valid for 7 days, is used to get a new one (NFR-12). No endpoint returns another person's data to any role (FR-23). It validates every batch against the batch schema (NFR-03), publishes it to NATS JetStream, and calls the internal services over gRPC.
 
 It also owns:
 
 - **Device pairing:** the dashboard shows a one-time code; the agent sends it once and gets a device token linked to the user (FR-38).
+- **Agent access tokens:** the device token is not used to call the API. The agent sends it to `POST /api/v1/devices/token` and gets a JWT access token valid for 15 minutes, like every other client (NFR-12). It uses this JWT for batches, data deletion and the WebSocket, and asks for a new one shortly before it expires. If the employee unlinks the device, the gateway marks the device token as revoked, so the agent cannot get a new JWT and loses access within 15 minutes at most.
 - **Agent channel:** the WebSocket hub that relays dashboard commands to the agent and agent heartbeats to the dashboard (FR-46).
 - **Consent and audit log:** an append-only log of consent changes, pauses, settings and admin configuration changes. Employees see their own history; HR / Admin can export the log, which holds events and never metrics (FR-40).
 - **Support requests:** created only when the employee presses *Talk to someone — request support*. The request holds the employee's name, a snapshot of the state at that moment and an optional note, and is visible only to HR. HR can add a private note and mark it *followed up*. The employee can withdraw it. This is the only path by which person-level information reaches anyone else, and it is always started by the employee (FR-41).
@@ -100,7 +101,7 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 ### 3.8 Data and infrastructure
 
 - **PostgreSQL** in Docker with a separate schema per service: `gateway`, `telemetry`, `tasks`.
-- **NATS JetStream** container carries the 5-minute agent batches from the gateway to the Telemetry Service. The batch ID is the message ID, so duplicates are dropped.
+- **NATS JetStream** container carries the 5-minute agent batches from the gateway to the Telemetry Service: stream `TELEMETRY_STREAM`, subject `telemetry.batch.v1`. The batch ID is the message ID, so duplicates are dropped.
 - **Docker Compose** starts all server parts with one command (NFR-23).
 - **Git monorepo** with a shared `/proto` folder for the gRPC contracts.
 
@@ -112,7 +113,7 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 | Desktop agent → Gateway | REST/JSON over HTTPS (httpx) | `POST /api/v1/batches` (response: pending alerts), `DELETE /api/v1/me/data` |
 | Dashboard → Gateway | REST/JSON over HTTPS + WebSocket | `GET /api/v1/me/summary`, `GET /api/v1/me/trend?days=7|30`, `GET /api/v1/me/suggestions`, `POST /api/v1/me/alerts/{id}/ack`, `POST /api/v1/me/alerts/{id}/snooze`, `PUT /api/v1/me/settings`, `GET /api/v1/me/export?format=csv|json`, `GET /api/v1/teams/{id}/aggregate`, `GET /api/v1/org/trends`, `PUT /api/v1/admin/thresholds`, `WS /api/v1/ws` |
 | Desktop agent ↔ Gateway | WebSocket (wss) | `WS /api/v1/agent`: heartbeat every minute; commands `pause`, `resume`, `update_settings`, `update_consent`; `alert` |
-| Desktop agent → Gateway | REST/JSON | `POST /api/v1/devices/pair {code}` → device token |
+| Desktop agent → Gateway | REST/JSON | `POST /api/v1/devices/pair {code}` → device token; `POST /api/v1/devices/token {device_token}` → JWT access token (15 min) |
 | Dashboard → Gateway (new) | REST/JSON | `POST /api/v1/devices/pair-code`, `GET /api/v1/me/consent-history`, `PUT /api/v1/me/consent`, `POST /api/v1/me/checkins`, `POST /api/v1/me/alerts/{id}/feedback`, `POST /api/v1/me/support-requests`, `DELETE /api/v1/me/support-requests/{id}`, `GET /api/v1/teams/{id}/after-hours`, `GET /api/v1/hr/support-requests`, `PATCH /api/v1/hr/support-requests/{id}`, `GET /api/v1/admin/audit-log/export` |
 | Gateway → Telemetry | NATS JetStream | subject `telemetry.batch.v1` |
 | Gateway → Telemetry | gRPC + Protobuf | `GetSummary`, `GetTrend`, `GetTeamAggregate`, `GetAfterHoursHeatmap`, `SaveSelfReport`, `GetStateSnapshot`, `DeleteUserData` |
@@ -121,33 +122,37 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 | Telemetry → ML | gRPC + Protobuf | `ScoreDay(DailyFeatures) → RiskResult{level, pattern, reasons[]}` |
 | Task → Mock tracker | In-process mock client | `ListTasks(user)`, read-only |
 
-### Batch payload (sketch)
+### Batch payload
+
+The full contract is [`schemas/batch.v1.schema.json`](../schemas/batch.v1.schema.json), with valid and invalid examples and a contract test that Go and Python must both pass (see [`schemas/README.md`](../schemas/README.md)). A typical batch:
 
 ```json
 {
-  "batch_id": "0b7f6c1e-…",
-  "pseudo_user_id": "u_8f3a…",
+  "batch_id": "0b7f6c1e-3a52-4c1d-9e0f-6a7b8c9d0e1f",
+  "pseudo_user_id": "u_8f3a2b1c9d0e",
   "schema_version": 1,
   "windows": [
     {
       "start": "2026-10-23T10:05:00Z",
       "active_seconds": 241,
       "insufficient": false,
+      "outside_working_hours": false,
       "keys_per_min": 58.2,
       "dwell_ms": {"mean": 96.1, "var": 210.4},
       "flight_ms": {"mean": 204.7, "var": 1830.2},
       "correction_rate": 0.083,
+      "mouse_events_per_min": 140.5,
       "mouse_speed_px_s": 412.0,
       "mouse_direction_changes": 37,
       "window_switches": 6,
       "category_minutes": {"Development": 4, "Communication": 1}
     }
   ],
-  "day": {"sessions": 3, "breaks": 2, "after_hours_min": 0}
+  "day": {"date": "2026-10-23", "session_lengths_min": [50, 30], "break_lengths_min": [10], "after_hours_min": 0}
 }
 ```
 
-There is no field for single events, text, process names, titles or URLs (NFR-01–NFR-03).
+A signal turned off by the employee is sent as `null` (FR-39); outside working hours all typing, mouse and app fields are `null` (FR-44). There is no field for single events, text, process names, titles or URLs, and unknown fields are rejected (NFR-01–NFR-03).
 
 ## 5. Data model sketch
 
@@ -156,7 +161,7 @@ There is no field for single events, text, process names, titles or URLs (NFR-01
 | `gateway.users` | id, email, password_hash, role, team_id, pseudo_user_id | bcrypt/Argon2 hash (NFR-13). The only place that links a name to the pseudonymous ID. |
 | `gateway.teams` | id, name, department | |
 | `gateway.thresholds` | key, value | min_group_size (≥ 5, checked by the server), retention_days, break_minutes |
-| `gateway.devices` | id, user_id, token_hash, os, paired_at, last_seen | Device pairing (FR-38). |
+| `gateway.devices` | id, user_id, token_hash, os, paired_at, last_seen, revoked_at | Device pairing (FR-38). A revoked device token cannot be exchanged for a JWT. |
 | `gateway.consent_events` | id, user_id, at, kind (consent, category on/off, pause, settings, admin change), details | Append-only (FR-40). |
 | `gateway.support_requests` | id, user_id, created_at, state_snapshot, note, hr_note, status (open / followed up / withdrawn) | HR only; created only by the employee (FR-41). |
 | `telemetry.windows` | pseudo_user_id, window_start, features…, insufficient, batch_id (unique) | Deleted after the retention period (90 days by default). |
@@ -189,13 +194,14 @@ These decisions follow the stack fixed in BURN-7.
 | D11 | Tray menu with pystray plus a small Tkinter status window | pystray shows only an icon and a menu; Tkinter is in the Python standard library, so no new dependency. | UI |
 | D12 | Outside working hours only active minutes per hour are recorded | Keeps after-hours insight (FR-08, FR-45) without detailed observation of personal time. | UI, BURN-9 |
 | D13 | Support requests are the only person-level sharing, started by the employee, visible to HR only, with the employee's name | HR can follow up only if it knows who asked; the employee decides. An explicit exception to FR-23. | UI, BURN-8 |
+| D14 | The agent exchanges its long-lived device token for a 15-minute JWT and calls the API only with the JWT | Every API call then uses a short-lived JWT, as NFR-12 requires, with no exception for the agent. A stolen JWT works for 15 minutes at most, and unlinking a device takes effect without waiting for the token to expire. Cost: one more endpoint and token renewal in the agent. | NFR-12 |
 
 ## 7. Main scenario: from signal to alert
 
 1. The employee installs the agent. On first start it opens the consent page in the dashboard. After the employee agrees, the agent starts collecting (FR-31).
 2. pynput delivers key and mouse events. The agent keeps only timings and the *correction / other* class, and maps the active process to a category in memory.
 3. After 5 minutes the agent builds one feature window, drops the raw events, saves the window in SQLite and adds it to the outbox (FR-09).
-4. httpx sends the batch to the API Gateway. The gateway checks the token and the batch schema, then publishes the batch to NATS JetStream (NFR-03, NFR-11).
+4. httpx sends the batch to the API Gateway. The gateway checks the JWT access token and the batch schema, then publishes the batch to NATS JetStream (NFR-03, NFR-11).
 5. The Telemetry Service stores the window. During the first 5 working days it only builds the baseline, and the dashboard shows *calibrating*. After that it computes a Z-score for each feature (FR-11, FR-12).
 6. During the day the Telemetry Service builds daily features and calls `ScoreDay` on the ML Service. The answer is `medium`, pattern `fatigue`, with the reasons *corrections +45 % and typing speed −20 % compared with your usual level* (FR-13, FR-14, FR-30).
 7. The Telemetry Service checks do-not-disturb and the daily alert limit. If the alert is allowed, it is stored as pending; otherwise it goes into the daily summary (FR-28, FR-29).

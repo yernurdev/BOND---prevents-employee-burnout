@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bond-agent"
+version = "0.1.0"
+description = "BOND desktop agent: turns keyboard and mouse timing into 5-minute features"
+requires-python = ">=3.11"
+dependencies = [
+    "pynput>=1.8.1,<2; sys_platform != 'linux'",
+    "python-dotenv>=1.0,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "pytest-cov>=5,<7",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+bond-agent = "bond_agent.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bond_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=bond_agent --cov-report=term-missing --cov-fail-under=70"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20", "G"]

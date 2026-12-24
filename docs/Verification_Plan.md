@@ -23,7 +23,7 @@ Run in CI on every push. Goal: at least 70 % line coverage in the core modules.
 |---|---|---|---|
 | Desktop agent | pytest | Keys are stored only as *correction* or *other*; features (dwell, flight, corrections, mouse, switches) are correct on scripted input; 5-minute windows, sessions, breaks and after-hours minutes; nothing is collected before consent, during a pause or for a category that is off. | FR-01–FR-10, FR-31, FR-32, FR-39, FR-44, NFR-01 |
 | Telemetry Service | go test | Baseline after 5 working days; Z-scores on fixed inputs; team data hidden for groups under 5; alert limit, snooze and do-not-disturb. | FR-11, FR-12, FR-21, FR-22, FR-28, FR-29, FR-45, NFR-15 |
-| API Gateway | go test | Token and role check on every route; 403 for personal data with manager, HR or admin tokens; batch schema check; password hashing. | FR-23, NFR-03, NFR-12, NFR-13 |
+| API Gateway | go test | Token and role check on every route; 403 for personal data with manager, HR or admin tokens; batch schema check; password hashing; a device token gives a JWT valid for at most 15 minutes, a device token sent directly to an API route gives 401, and a revoked device token cannot get a new JWT. | FR-23, FR-38, NFR-03, NFR-12, NFR-13 |
 | ML Service | pytest | Risk level and focus/fatigue pattern on fixed inputs; same input gives the same result; each alert has 1–3 reasons and no medical words. | FR-13, FR-14, FR-30, NFR-16–NFR-18 |
 | Task Service | go test | Hard tasks go into high-focus hours; no writes to the mock tracker. | FR-19, FR-20 |
 | Dashboard | Vitest | Correct states (calibrating, insufficient data, not enough people); Admin tab hidden for managers. | FR-17, FR-18, FR-22 |

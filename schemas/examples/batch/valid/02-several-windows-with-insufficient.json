@@ -1,0 +1,86 @@
+{
+  "batch_id": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+  "pseudo_user_id": "u_8f3a2b1c9d0e",
+  "schema_version": 1,
+  "windows": [
+    {
+      "start": "2026-10-23T10:00:00Z",
+      "active_seconds": 241,
+      "insufficient": false,
+      "outside_working_hours": false,
+      "keys_per_min": 58.2,
+      "dwell_ms": {
+        "mean": 96.1,
+        "var": 210.4
+      },
+      "flight_ms": {
+        "mean": 204.7,
+        "var": 1830.2
+      },
+      "correction_rate": 0.083,
+      "mouse_events_per_min": 140.5,
+      "mouse_speed_px_s": 412.0,
+      "mouse_direction_changes": 37,
+      "window_switches": 6,
+      "category_minutes": {
+        "Development": 4,
+        "Communication": 1
+      }
+    },
+    {
+      "start": "2026-10-23T10:05:00Z",
+      "active_seconds": 10,
+      "insufficient": true,
+      "outside_working_hours": false,
+      "keys_per_min": 3.0,
+      "dwell_ms": {
+        "mean": 96.1,
+        "var": 210.4
+      },
+      "flight_ms": {
+        "mean": 204.7,
+        "var": 1830.2
+      },
+      "correction_rate": 0.0,
+      "mouse_events_per_min": 140.5,
+      "mouse_speed_px_s": 412.0,
+      "mouse_direction_changes": 37,
+      "window_switches": 0,
+      "category_minutes": {
+        "Browser": 1
+      }
+    },
+    {
+      "start": "2026-10-23T10:10:00Z",
+      "active_seconds": 30,
+      "insufficient": false,
+      "outside_working_hours": false,
+      "keys_per_min": 12.5,
+      "dwell_ms": {
+        "mean": 96.1,
+        "var": 210.4
+      },
+      "flight_ms": {
+        "mean": 204.7,
+        "var": 1830.2
+      },
+      "correction_rate": 0.083,
+      "mouse_events_per_min": 140.5,
+      "mouse_speed_px_s": 412.0,
+      "mouse_direction_changes": 37,
+      "window_switches": 6,
+      "category_minutes": {}
+    }
+  ],
+  "day": {
+    "date": "2026-10-23",
+    "session_lengths_min": [
+      50,
+      30
+    ],
+    "break_lengths_min": [
+      10
+    ],
+    "after_hours_min": 0
+  }
+}

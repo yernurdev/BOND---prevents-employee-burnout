@@ -1,0 +1,36 @@
+{
+  "batch_id": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a",
+  "pseudo_user_id": "u_8f3a2b1c9d0e",
+  "schema_version": 1,
+  "windows": [
+    {
+      "start": "2026-10-23T11:00:00Z",
+      "active_seconds": 241,
+      "insufficient": false,
+      "outside_working_hours": false,
+      "keys_per_min": null,
+      "dwell_ms": null,
+      "flight_ms": null,
+      "correction_rate": null,
+      "mouse_events_per_min": 140.5,
+      "mouse_speed_px_s": 412.0,
+      "mouse_direction_changes": 37,
+      "window_switches": 6,
+      "category_minutes": {
+        "Development": 4,
+        "Communication": 1
+      }
+    }
+  ],
+  "day": {
+    "date": "2026-10-23",
+    "session_lengths_min": [
+      50,
+      30
+    ],
+    "break_lengths_min": [
+      10
+    ],
+    "after_hours_min": 0
+  }
+}
