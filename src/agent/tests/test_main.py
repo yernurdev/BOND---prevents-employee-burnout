@@ -35,7 +35,7 @@ def test_version(capsys):
     assert capsys.readouterr().out.strip() == __version__
 
 
-def test_check_input_counts_replayed_events(tmp_path, capsys):
+def test_check_input_shows_features_and_counts(tmp_path, capsys):
     replay = tmp_path / "events.jsonl"
     replay.write_text(
         '{"type": "key", "pressed_at": 0, "released_at": 0.1, "key_class": "other"}\n'
@@ -43,13 +43,10 @@ def test_check_input_counts_replayed_events(tmp_path, capsys):
         '{"type": "mouse", "at": 2, "action": "move", "x": 1, "y": 1}\n'
     )
     assert main(["check-input", "--replay", str(replay)]) == 0
-    assert capsys.readouterr().out.split("\n") == [
-        "key correction: 1",
-        "key other: 1",
-        "move: 1",
-        "total: 3",
-        "",
-    ]
+    window, counts = capsys.readouterr().out.split("}\nkey correction")
+    assert '"start": "1970-01-01T00:00:00Z"' in window
+    assert '"correction_rate": 0.5' in window
+    assert counts == ": 1\nkey other: 1\nmove: 1\ntotal: 3\n"
 
 
 def test_check_input_reports_a_bad_file(tmp_path, capsys):

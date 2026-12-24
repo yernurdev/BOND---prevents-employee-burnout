@@ -1,6 +1,7 @@
 """Command line entry point: python -m bond_agent"""
 
 import argparse
+import json
 import os
 import signal
 import sys
@@ -12,6 +13,7 @@ from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 
 from bond_agent import __version__
+from bond_agent.aggregator import WindowAggregator
 from bond_agent.capture import InputCapture
 from bond_agent.events import InputEvent, KeyStroke
 from bond_agent.log import log, setup_logging
@@ -27,12 +29,16 @@ def run(settings: Settings, stop: threading.Event) -> None:
     log.info("agent stopped")
 
 
-def check_input(seconds: float, replay: Path | None) -> int:
-    """Count events by kind to see that capture works. Nothing is stored."""
+def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int:
+    """Print event counts and window features to see that capture works. Nothing is stored."""
     counts: Counter[str] = Counter()
+    aggregator = WindowAggregator(
+        window_seconds, lambda window: _print(json.dumps(window.to_dict(), indent=2))
+    )
 
     def count(event: InputEvent) -> None:
         counts[f"key {event.key_class}" if isinstance(event, KeyStroke) else event.action] += 1
+        aggregator.add(event)
 
     if replay:
         try:
@@ -46,6 +52,7 @@ def check_input(seconds: float, replay: Path | None) -> int:
         capture.start()
         time.sleep(seconds)
         capture.stop()
+    aggregator.flush()
     for name, number in sorted(counts.items()):
         _print(f"{name}: {number}")
     _print(f"total: {counts.total()}")
@@ -65,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bond-agent", description="BOND desktop agent")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
-    check = commands.add_parser("check-input", help="count input events, store nothing")
+    check = commands.add_parser("check-input", help="show event counts and features, store nothing")
     source = check.add_mutually_exclusive_group()
     source.add_argument("--seconds", type=float, default=10, help="how long to listen")
     source.add_argument("--replay", type=Path, help="read events from this file instead")
@@ -79,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     setup_logging(settings.log_level)
 
     if args.command == "check-input":
-        return check_input(args.seconds, args.replay)
+        return check_input(args.seconds, args.replay, settings.window_seconds)
 
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
