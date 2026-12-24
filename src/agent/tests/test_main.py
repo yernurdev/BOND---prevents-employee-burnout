@@ -11,6 +11,11 @@ from bond_agent.__main__ import main, run
 from bond_agent.settings import load_settings
 
 
+@pytest.fixture(autouse=True)
+def keep_logging(monkeypatch):
+    monkeypatch.setattr("bond_agent.__main__.setup_logging", lambda level: None)
+
+
 def test_run_returns_when_stopped():
     stop = threading.Event()
     stop.set()
@@ -28,6 +33,37 @@ def test_version(capsys):
         main(["--version"])
     assert exit_info.value.code == 0
     assert capsys.readouterr().out.strip() == __version__
+
+
+def test_check_input_counts_replayed_events(tmp_path, capsys):
+    replay = tmp_path / "events.jsonl"
+    replay.write_text(
+        '{"type": "key", "pressed_at": 0, "released_at": 0.1, "key_class": "other"}\n'
+        '{"type": "key", "pressed_at": 1, "released_at": 1.1, "key_class": "correction"}\n'
+        '{"type": "mouse", "at": 2, "action": "move", "x": 1, "y": 1}\n'
+    )
+    assert main(["check-input", "--replay", str(replay)]) == 0
+    assert capsys.readouterr().out.split("\n") == [
+        "key correction: 1",
+        "key other: 1",
+        "move: 1",
+        "total: 3",
+        "",
+    ]
+
+
+def test_check_input_reports_a_bad_file(tmp_path, capsys):
+    replay = tmp_path / "events.jsonl"
+    replay.write_text("secret-123")
+    assert main(["check-input", "--replay", str(replay)]) == 2
+    err = capsys.readouterr().err
+    assert "line 1 is not a valid event" in err
+    assert "secret-123" not in err
+
+
+def test_check_input_reports_a_missing_file(tmp_path, capsys):
+    assert main(["check-input", "--replay", str(tmp_path / "none.jsonl")]) == 2
+    assert "cannot read" in capsys.readouterr().err
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM kills the process on Windows")
