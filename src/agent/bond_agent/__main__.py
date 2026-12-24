@@ -5,11 +5,17 @@ import os
 import signal
 import sys
 import threading
+import time
+from collections import Counter
+from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
 
 from bond_agent import __version__
+from bond_agent.capture import InputCapture
+from bond_agent.events import InputEvent, KeyStroke
 from bond_agent.log import log, setup_logging
+from bond_agent.replay import ReplayError, read_events
 from bond_agent.settings import Settings, SettingsError, load_settings
 
 
@@ -21,18 +27,59 @@ def run(settings: Settings, stop: threading.Event) -> None:
     log.info("agent stopped")
 
 
+def check_input(seconds: float, replay: Path | None) -> int:
+    """Count events by kind to see that capture works. Nothing is stored."""
+    counts: Counter[str] = Counter()
+
+    def count(event: InputEvent) -> None:
+        counts[f"key {event.key_class}" if isinstance(event, KeyStroke) else event.action] += 1
+
+    if replay:
+        try:
+            with replay.open(encoding="utf-8") as lines:
+                for event in read_events(lines):
+                    count(event)
+        except (OSError, ReplayError) as error:
+            return _fail(f"cannot read {replay}: {error}")
+    else:
+        capture = InputCapture(count)
+        capture.start()
+        time.sleep(seconds)
+        capture.stop()
+    for name, number in sorted(counts.items()):
+        _print(f"{name}: {number}")
+    _print(f"total: {counts.total()}")
+    return 0
+
+
+def _print(text: str) -> None:
+    sys.stdout.write(text + "\n")
+
+
+def _fail(text: str) -> int:
+    sys.stderr.write(f"bond-agent: {text}\n")
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bond-agent", description="BOND desktop agent")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.parse_args(argv)
+    commands = parser.add_subparsers(dest="command")
+    check = commands.add_parser("check-input", help="count input events, store nothing")
+    source = check.add_mutually_exclusive_group()
+    source.add_argument("--seconds", type=float, default=10, help="how long to listen")
+    source.add_argument("--replay", type=Path, help="read events from this file instead")
+    args = parser.parse_args(argv)
 
     load_dotenv(find_dotenv(usecwd=True))
     try:
         settings = load_settings(os.environ)
     except SettingsError as error:
-        print(f"bond-agent: {error}", file=sys.stderr)  # noqa: T201
-        return 2
+        return _fail(str(error))
     setup_logging(settings.log_level)
+
+    if args.command == "check-input":
+        return check_input(args.seconds, args.replay)
 
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
