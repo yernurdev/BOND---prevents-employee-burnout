@@ -1,10 +1,13 @@
 import json
+import logging
 import pickle
+import sys
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import pytest
 
-from bond_agent.capture import KeyReducer, MouseReducer
+from bond_agent.capture import InputCapture, KeyReducer, MouseReducer, can_listen
 from bond_agent.events import KeyClass, KeyStroke, MouseAction
 
 BACKSPACE_CODE = 51
@@ -173,3 +176,53 @@ def test_events_can_be_written_as_json_without_key_data(keys, events, clock):
     fields = [{name: getattr(event, name) for name in event.__slots__} for event in events]
     assert "a" not in [value for item in fields for value in item.values()]
     assert json.loads(json.dumps(fields))[0]["key_class"] == "other"
+
+
+class FakeListener:
+    IS_TRUSTED = False  # what pynput reports when Accessibility is off
+
+    def __init__(self, **callbacks):
+        self.running = False
+
+    def start(self):
+        self.running = True
+
+    def wait(self):
+        pass
+
+    def stop(self):
+        self.running = False
+
+    def join(self, timeout):
+        pass
+
+
+@pytest.fixture
+def fake_pynput(monkeypatch):
+    keyboard = SimpleNamespace(
+        Listener=FakeListener, Key=SimpleNamespace(backspace=BACKSPACE, delete=DELETE)
+    )
+    mouse = SimpleNamespace(Listener=FakeListener)
+    pynput = SimpleNamespace(keyboard=keyboard, mouse=mouse)
+    monkeypatch.setitem(sys.modules, "pynput", pynput)
+    yield
+    logging.getLogger("pynput").setLevel(logging.NOTSET)
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_warns_only_when_macos_blocks_input(fake_pynput, monkeypatch, caplog, allowed):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    quartz = SimpleNamespace(CGPreflightListenEventAccess=lambda: allowed)
+    monkeypatch.setitem(sys.modules, "Quartz", quartz)
+    capture = InputCapture(lambda event: None)
+    with caplog.at_level(logging.WARNING):
+        capture.start()
+    assert ("Input Monitoring" in caplog.text) is not allowed
+    listeners = capture._listeners
+    capture.stop()
+    assert not any(listener.running for listener in listeners)
+
+
+def test_other_systems_need_no_permission(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert can_listen()
