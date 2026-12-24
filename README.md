@@ -151,3 +151,32 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 * Docker & Docker Compose (v2.0+)
 * Go (1.21+)
 * Python (3.11+)
+* Node.js (20+) for the dashboard
+* `make` (on Windows: Git Bash or WSL)
+
+### Repository structure
+
+| Folder | What goes there |
+| :--- | :--- |
+| `src/agent` | Desktop agent (Python) |
+| `src/dashboard` | Web dashboard (React) |
+| `src/backend/gateway`, `src/backend/telemetry`, `src/backend/task` | Go services |
+| `src/ml` | ML Service (Python) |
+| `proto` | gRPC contracts |
+| `config` | Settings template |
+| `tests` | Tests that use more than one component |
+| `docs`, `diagrams` | Documentation and diagrams |
+
+Owners and rules are in [src/README.md](src/README.md).
+
+### Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `make setup` | Installs Python and dashboard dependencies (Python packages go to `.venv`) |
+| `make up` / `make down` | Starts / stops all services in Docker |
+| `make test` | Runs the tests of every module |
+| `make lint` | Runs the linters of every module |
+| `make proto` | Generates Go and Python code from `proto/` |
+
+If `python3` is older than 3.11, choose another one: `make setup PYTHON=python3.12`. A module is included in `make test` and `make lint` as soon as it has a `go.mod`, `pyproject.toml` or `package.json`. `make up` needs `docker-compose.yml`, `make proto` needs [buf](https://buf.build) and the `.proto` files.
