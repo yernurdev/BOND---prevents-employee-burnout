@@ -4,6 +4,8 @@ The reducers turn pynput callbacks into the events of events.py. Callbacks run w
 for us, so they only build one small object and return (NFR-09).
 """
 
+import logging
+import sys
 import time
 from collections.abc import Callable, Collection, Hashable
 from typing import Any
@@ -83,6 +85,8 @@ class InputCapture:
 
         if self._listeners:
             return
+        # pynput warns when Accessibility is off, but reading input does not need it.
+        logging.getLogger("pynput").setLevel(logging.ERROR)
         keys = KeyReducer(self._emit, (keyboard.Key.backspace, keyboard.Key.delete))
         moves = MouseReducer(self._emit)
         self._listeners = [
@@ -94,10 +98,10 @@ class InputCapture:
         for listener in self._listeners:
             listener.start()
             listener.wait()
-        if not all(getattr(listener, "IS_TRUSTED", True) for listener in self._listeners):
+        if not can_listen():
             log.warning(
                 "macOS blocks input events: allow this app in System Settings > "
-                "Privacy & Security > Accessibility and Input Monitoring"
+                "Privacy & Security > Input Monitoring"
             )
 
     def stop(self) -> None:
@@ -106,6 +110,15 @@ class InputCapture:
         for listener in self._listeners:
             listener.join(timeout=2)
         self._listeners = []
+
+
+def can_listen() -> bool:
+    """False when macOS does not let this app read input events."""
+    if sys.platform != "darwin":
+        return True
+    from Quartz import CGPreflightListenEventAccess
+
+    return bool(CGPreflightListenEventAccess())
 
 
 def _key_code(key: Any) -> Hashable:

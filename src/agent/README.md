@@ -26,7 +26,7 @@ Raw events are never written to disk. The agent does not start capture by itself
 ../../.venv/bin/python -m bond_agent check-input --seconds 10
 ```
 
-On macOS first allow your terminal in System Settings > Privacy & Security, both in Accessibility and in Input Monitoring. Without it macOS sends no events and the agent logs a warning. On Linux live capture is not supported: `pynput` is not installed there, but tests and replay work.
+On macOS first allow your terminal in System Settings > Privacy & Security > Input Monitoring, then restart it. Accessibility is not needed. Without it macOS sends no events and the agent logs a warning. On Linux live capture is not supported: `pynput` is not installed there, but tests and replay work.
 
 **Replay mode** reads events from a file, so tests always give the same result: `check-input --replay events.jsonl`. The format is described in [`bond_agent/replay.py`](bond_agent/replay.py).
 
