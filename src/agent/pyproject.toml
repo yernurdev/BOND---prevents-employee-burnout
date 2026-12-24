@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "BOND desktop agent: turns keyboard and mouse timing into 5-minute features"
 requires-python = ">=3.11"
 dependencies = [
+    "pynput>=1.8.1,<2; sys_platform != 'linux'",
     "python-dotenv>=1.0,<2",
 ]
 

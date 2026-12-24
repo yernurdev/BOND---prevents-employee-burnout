@@ -16,6 +16,20 @@ cd src/agent && ../../.venv/bin/python -m bond_agent
 
 On Windows the interpreter is `..\..\.venv\Scripts\python`. Stop the agent with Ctrl+C.
 
+## Keyboard and mouse capture
+
+A key is stored only as its press time, release time and class: `correction` (Backspace, Delete) or `other`. The event has no field for a character or a key code (FR-01). While a key is held down, its code stays in memory to find the matching release, then it is dropped. For the mouse, moves (at most 100 per second), clicks and scrolls are recorded.
+
+Raw events are never written to disk. The agent does not start capture by itself until the consent check (BURN-34) is ready. To see that capture works on your computer, count events for 10 seconds:
+
+```bash
+../../.venv/bin/python -m bond_agent check-input --seconds 10
+```
+
+On macOS first allow your terminal in System Settings > Privacy & Security, both in Accessibility and in Input Monitoring. Without it macOS sends no events and the agent logs a warning. On Linux live capture is not supported: `pynput` is not installed there, but tests and replay work.
+
+**Replay mode** reads events from a file, so tests always give the same result: `check-input --replay events.jsonl`. The format is described in [`bond_agent/replay.py`](bond_agent/replay.py).
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -26,7 +40,7 @@ On Windows the interpreter is `..\..\.venv\Scripts\python`. Stop the agent with 
 
 ## Logs
 
-Logs never contain what the user types (NFR-01). Exceptions are logged as type and place in the code, without their text. Messages of third-party libraries are hidden, only their source is shown. This is done in [`bond_agent/log.py`](bond_agent/log.py), so always log through it and never use `print`.
+Logs never contain what the user types (NFR-01). Exceptions are logged as type and place in the code, without their text. Messages of third-party libraries are hidden, only their source is shown. This is done in [`bond_agent/log.py`](bond_agent/log.py), so always log through it.
 
 ## Tests
 
