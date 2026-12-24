@@ -143,3 +143,16 @@ def test_to_dict_uses_utc_time_and_schema_names():
     data = features([stroke(0), stroke(0.3)]).to_dict()
     assert data["start"] == "2023-11-14T22:15:00Z"
     assert data["dwell_ms"] == {"mean": 100.0, "var": 0.0}
+
+
+def test_cursor_jump_is_not_movement():
+    """Remote desktop and some apps move the cursor across the screen at once."""
+    before = [move(i * 0.01, i * 4) for i in range(11)]  # 400 px/s
+    after = [move(0.11 + i * 0.01, 3000 - i * 4) for i in range(11)]
+    result = features(before + after)
+    assert result.mouse_speed_px_s == pytest.approx(400, abs=0.1)
+    assert result.mouse_direction_changes == 0
+
+
+def test_moves_with_the_same_time_do_not_break_the_speed():
+    assert features([move(1, 0), move(1, 500)]).mouse_speed_px_s == 0

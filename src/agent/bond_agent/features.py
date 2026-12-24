@@ -21,6 +21,8 @@ MAX_FLIGHT_S = 2.0
 MAX_DWELL_S = 2.0
 # After a longer gap the mouse was standing still, and a new movement starts.
 MAX_MOVE_GAP_S = 0.5
+# Faster than a hand can move the mouse: a program has put the cursor in another place.
+MAX_SPEED_PX_S = 50_000.0
 # Shorter steps are hand tremor and rounding to whole pixels.
 MIN_STEP_PX = 5.0
 # A turn sharper than this is a direction change.
@@ -112,10 +114,11 @@ def _movement(moves: Sequence[MouseEvent]) -> tuple[float, int]:
 
     for previous, current in pairwise(moves):
         gap = current.at - previous.at
-        if gap > MAX_MOVE_GAP_S:
+        step = math.dist((previous.x, previous.y), (current.x, current.y))
+        if gap > MAX_MOVE_GAP_S or step > gap * MAX_SPEED_PX_S:
             direction = anchor = None
             continue
-        distance += math.dist((previous.x, previous.y), (current.x, current.y))
+        distance += step
         duration += gap
 
         anchor = anchor or previous

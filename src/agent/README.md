@@ -42,7 +42,7 @@ On macOS first allow your terminal in System Settings > Privacy & Security, both
 | `dwell_ms` | How long a key is held: mean and variance. Longer than 2 s is not counted |
 | `flight_ms` | From the release of a key to the press of the next: mean and variance. Overlapping keys count as 0, pauses over 2 s are not counted |
 | `correction_rate` | Share of Backspace and Delete among all keys |
-| `mouse_speed_px_s` | Distance divided by the time in motion. Gaps over 0.5 s are not motion |
+| `mouse_speed_px_s` | Distance divided by the time in motion. Gaps over 0.5 s and jumps of the cursor (over 50,000 px/s) are not motion |
 | `mouse_direction_changes` | Turns of more than 45°, measured on steps of at least 5 px |
 
 The limits are constants at the top of [`bond_agent/features.py`](bond_agent/features.py). They are our starting values, to be checked on pilot data.
