@@ -1,0 +1,17 @@
+{
+  "batch_id": "0b7f6c1e-3a52-4c1d-9e0f-6a7b8c9d0e1f",
+  "pseudo_user_id": "u_8f3a2b1c9d0e",
+  "schema_version": 1,
+  "windows": [],
+  "day": {
+    "date": "2026-10-23",
+    "session_lengths_min": [
+      50,
+      30
+    ],
+    "break_lengths_min": [
+      10
+    ],
+    "after_hours_min": 0
+  }
+}
