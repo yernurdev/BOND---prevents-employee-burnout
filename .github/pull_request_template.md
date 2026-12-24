@@ -1,11 +1,11 @@
 ## Module / Service
-- [ ] Desktop Agent (`src/desktop-ui` / Python agent)
-- [ ] Frontend Dashboard (`src/desktop-ui` / React)
-- [ ] API Gateway (`src/backend`)
-- [ ] Telemetry Service (`src/backend`)
-- [ ] Task Service (`src/backend`)
+- [ ] Desktop Agent (`src/agent`)
+- [ ] Frontend Dashboard (`src/dashboard`)
+- [ ] API Gateway (`src/backend/gateway`)
+- [ ] Telemetry Service (`src/backend/telemetry`)
+- [ ] Task Service (`src/backend/task`)
 - [ ] ML Service (`src/ml`)
-- [ ] Core (`src/core`)
+- [ ] Contracts (`proto`)
 - [ ] Docs / Diagrams / Config
 
 ## Type of Change
