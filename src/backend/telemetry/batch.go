@@ -62,6 +62,10 @@ func (d *Date) UnmarshalJSON(b []byte) (err error) {
 	return err
 }
 
+func (d Date) MarshalJSON() ([]byte, error) {
+	return []byte(d.Format(`"2006-01-02"`)), nil
+}
+
 // SaveBatch stores the whole batch or nothing. It returns false and changes nothing
 // if a batch with this ID is already stored (NFR-10).
 func (s *Service) SaveBatch(ctx context.Context, b Batch) (saved bool, err error) {

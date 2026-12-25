@@ -50,6 +50,37 @@ If two batches with different IDs have the same window, the first version of the
 
 The schema is copied to `gateway/`, because Go can only embed files of its own module. After a change run `cp schemas/batch.v1.schema.json src/backend/gateway/`; a test fails if the files differ.
 
+## Daily summary
+
+`GET /api/v1/me/summary` returns the last day with data. The dashboard should ask for its own local day, `?date=2026-10-23`, because the server does not know the time zone of the user. A wrong date gives 400 `invalid_date`.
+
+```json
+{
+  "date": "2026-10-23",
+  "updated_at": "2026-10-23T10:10:02Z",
+  "active_min": 80,
+  "session_lengths_min": [50, 30],
+  "break_lengths_min": [10],
+  "after_hours_min": 0,
+  "category_min": {"Development": 60, "Communication": 20},
+  "enough_data": true,
+  "signals": {
+    "keys_per_min": 58.2, "dwell_ms": 96.1, "flight_ms": 204.7, "correction_rate": 0.083,
+    "mouse_speed_px_s": 412, "mouse_direction_changes": 37, "window_switches": 6
+  },
+  "calibration": {"days": 3, "days_needed": 5}
+}
+```
+
+| The dashboard gets | It shows |
+| :--- | :--- |
+| `updated_at` is `null` | No data for this day; `date` is `null` too if the user has no data at all and no `date` was asked for |
+| `calibration.days` < `days_needed` | *Calibrating*, with the numbers of the day but no risk level (FR-11) |
+| `enough_data` is `false` | *Insufficient data*: less than 12 usable windows, one hour (FR-10) |
+| `category_min` or a signal is `null` | No data, or the employee turned it off (FR-39) |
+
+`signals` are means over the usable windows: in working hours and with at least 30 active seconds. A day counts for the calibration if it is before `date` and has enough data. There is no risk level yet: it comes with the baseline (BURN-40) and the ML Service.
+
 ## New endpoints
 
 New endpoints go in the `api` group in [`gateway.go`](gateway/gateway.go), which checks the token. `caller(c)` returns the ID and the role.
