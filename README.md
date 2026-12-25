@@ -156,7 +156,7 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 | :--- | :--- |
 | `src/agent` | Desktop agent (Python) |
 | `src/dashboard` | Web dashboard (React) |
-| `src/backend/gateway`, `src/backend/telemetry`, `src/backend/task` | Go services |
+| `src/backend` | Go backend: one service (ADR-004) |
 | `src/ml` | ML Service (Python) |
 | `proto` | gRPC contracts |
 | `config` | Settings template |
@@ -164,6 +164,16 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 | `docs`, `diagrams` | Documentation and diagrams |
 
 Owners and rules are in [src/README.md](src/README.md).
+
+### First start
+
+```bash
+cp config/.env.example .env
+docker compose up -d --build --wait   # or: make up
+curl http://localhost:8080/healthz    # ok
+```
+
+This starts PostgreSQL and the Go backend; the backend creates the database schemas `gateway`, `telemetry` and `tasks`. If port 5432 or 8080 is busy, change `POSTGRES_PORT` or `GATEWAY_PORT` in `.env`.
 
 ### Commands
 
