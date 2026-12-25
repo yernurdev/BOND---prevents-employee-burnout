@@ -33,6 +33,25 @@ All endpoints except login and `/healthz` need the header `Authorization: Bearer
 | 401 | `unauthorized` | No token, or it is wrong or expired: log in again |
 | 503 | `database_unavailable` | Try again later |
 
+## Batches
+
+`POST /api/v1/batches` takes one batch in the format of [`batch.v1.schema.json`](../../schemas/batch.v1.schema.json), at most 1 MiB. `gateway` checks it, `telemetry` stores it.
+
+| Status | Body | What the agent does |
+| :--- | :--- | :--- |
+| 202 | `{"status": "saved"}` | Deletes its copy |
+| 202 | `{"status": "duplicate"}` | Deletes its copy: this `batch_id` is already stored |
+| 400 | `{"error": "invalid_batch"}` | Does not send it again: it will never be accepted. To see the reason, check the batch against the schema on the computer |
+| 401 | `{"error": "unauthorized"}` | Logs in and sends it again |
+| 403 | `{"error": "not_your_batch"}` | `pseudo_user_id` is not the `user_id` from `/me` |
+| 503 | `{"error": "database_unavailable"}` | Keeps it and sends it again later |
+
+If two batches with different IDs have the same window, the first version of the window stays.
+
+The schema is copied to `gateway/`, because Go can only embed files of its own module. After a change run `cp schemas/batch.v1.schema.json src/backend/gateway/`; a test fails if the files differ.
+
+## New endpoints
+
 New endpoints go in the `api` group in [`gateway.go`](gateway/gateway.go), which checks the token. `caller(c)` returns the ID and the role.
 
 ## Database
@@ -48,7 +67,7 @@ With `SEED_TEST_USERS=true` the backend also adds test accounts. The password is
 
 ## Tests
 
-The database and login tests create an empty database, run the migrations in it and drop it. Without `TEST_DATABASE_URL` they are skipped.
+The tests that save data create an empty database, run the migrations in it and drop it. Without `TEST_DATABASE_URL` they are skipped.
 
 ```bash
 export TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:5432/bond_db'   # values from .env

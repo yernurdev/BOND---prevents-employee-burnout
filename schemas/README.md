@@ -13,7 +13,7 @@ The agent (Python) checks each batch before sending it. The gateway (Go) checks 
 - **Too little data:** `insufficient` is `true` exactly when `active_seconds < 30` (FR-10).
 - **Formats:** `batch_id` is a lower-case UUID, `pseudo_user_id` is `u_` + hex, `start` is UTC on a 5-minute boundary.
 
-Checks the schema cannot do, so the gateway does them in code: `batch_id` was not seen before (NFR-10), and every window `start` falls on `day.date`.
+Checks the schema cannot do, so the gateway does them in code: `batch_id` was not seen before (NFR-10), and every window `start` falls on `day.date` in some time zone (UTC−12 to UTC+14): the date is local, the start is UTC, and the batch has no time zone.
 
 ## Changing the schema
 
