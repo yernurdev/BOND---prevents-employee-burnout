@@ -184,7 +184,8 @@ A signal turned off by the employee is sent as `null` (FR-39); outside working h
 | `gateway.devices` | id, user_id, token_hash, os, paired_at, last_seen, revoked_at | Device pairing (FR-38). A revoked device token cannot be exchanged for a JWT. |
 | `gateway.consent_events` | id, user_id, at, kind (consent, category on/off, pause, settings, admin change), details | Append-only (FR-40). |
 | `gateway.support_requests` | id, user_id, created_at, state_snapshot, note, hr_note, status (open / followed up / withdrawn) | HR only; created only by the employee (FR-41). |
-| `telemetry.windows` | pseudo_user_id, window_start, features…, insufficient, batch_id (unique) | Deleted after the retention period (90 days by default). |
+| `telemetry.batches` | batch_id (primary key), pseudo_user_id, received_at, day_date, session_lengths_min, break_lengths_min, after_hours_min | One row per batch, so a repeated batch_id is refused (NFR-10). |
+| `telemetry.windows` | pseudo_user_id, window_start, features…, insufficient, batch_id | Deleted after the retention period (90 days by default). |
 | `telemetry.baselines` | pseudo_user_id, feature, mean, std, calibrated, updated_at | |
 | `telemetry.daily` | pseudo_user_id, date, sessions, breaks, focused_min, after_hours_min, risk_level, pattern, fatigue_index, baseline_low, baseline_high, reasons (jsonb) | Read only through `/me/*`. |
 | `telemetry.after_hours_hourly` | team_id, week, weekday, hour, n_people, active_min | Cell shown only when n_people ≥ 5 (FR-45). |
