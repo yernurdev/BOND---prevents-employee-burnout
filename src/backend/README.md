@@ -73,3 +73,9 @@ The tests that save data create an empty database, run the migrations in it and 
 export TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:5432/bond_db'   # values from .env
 go test ./...
 ```
+
+The restart test kills PostgreSQL and the backend while batches are being sent, starts them again and checks that every batch answered with 202 is still stored with all its windows (NFR-10). It uses its own temporary database and takes about a minute. From the repository root:
+
+```bash
+python tests/integration/restart_test.py
+```
