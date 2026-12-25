@@ -1,6 +1,28 @@
 # BOND: Architecture (draft)
 
-## 1. Overview
+## 0. MVP version (December 2026)
+
+This document was written in October as the target architecture. The MVP is simpler (`adr/ADR-004-one-go-service.md`). Where they differ, this section and the decision records are right:
+
+| October target | MVP |
+| :--- | :--- |
+| API Gateway, Telemetry Service and Task Service as three services | One Go service with the packages `gateway`, `telemetry`, `tasks`; one PostgreSQL schema per package |
+| gRPC and Protocol Buffers between services | Function calls inside the Go service; REST/JSON to the ML Service |
+| NATS JetStream keeps the batches | The batch is saved before the server answers 202; unsent batches wait in the agent |
+| WebSocket for alerts and commands | Alerts come with the answer to a batch |
+| Pairing by code (FR-38) | The user signs in to the agent; pairing is Should |
+
+Privacy rules: [`privacy-data-flow.md`](privacy-data-flow.md). Requirements FR-38 to FR-47 are now in [`BOND_Requirements.md`](BOND_Requirements.md).
+
+![Components of the MVP](../diagrams/export/component.png)
+
+![From typing to an alert](../diagrams/export/sequence-batch-to-alert.png)
+
+![Deployment](../diagrams/export/deployment.png)
+
+![Data model](../diagrams/export/data-model.png)
+
+## 1. Overview (October target)
 
 BOND is a client-server system.
 
@@ -16,8 +38,6 @@ Two trust boundaries shape the design:
 | **2. Server → managers and HR** | Any one person's metrics, timeline or alerts. Team and organisation views show only groups of 5 or more active users. |
 
 ![System context](../diagrams/export/system-context.png)
-
-![Component diagram](../diagrams/export/component.png)
 
 ## 2. System context
 
@@ -209,22 +229,9 @@ These decisions follow the stack fixed in BURN-7.
 9. The dashboard updates the trend within 60 seconds of the batch arriving (FR-17, NFR-08).
 10. At night the Telemetry Service updates `telemetry.team_daily`. The team lead sees only the count of people at each level, and only if 5 or more were active (FR-21, FR-22).
 
-## 8. Features from the UI design and proposed requirements
+## 8. Features from the UI design
 
-The UI design adds features that are not yet in BURN-9. They are proposed as new requirements (to be added to `docs/requirements.md`) and are covered as follows.
-
-| ID | Proposed requirement | Priority | Components |
-| :--- | :--- | :--- | :--- |
-| FR-38 | The agent is linked to the user's account with a one-time pairing code and gets its own device token. | Must | Agent, Dashboard, Gateway |
-| FR-39 | Each signal category (typing, mouse, app switching, daily check-in) can be turned on or off separately, at onboarding and later. | Should | Agent, Dashboard, Gateway |
-| FR-40 | Every consent, pause and settings change is logged. The employee sees their own history; HR / Admin can export the log, which holds events only. | Should | Gateway, Dashboard, PostgreSQL |
-| FR-41 | The employee can send a support request to HR with a snapshot of their state and an optional note, and can withdraw it. HR sees the name, can add a private note and mark it followed up. | Should | Dashboard, Gateway, Telemetry |
-| FR-42 | Optional daily check-in (scale and optional note), stored as a self-report visible only to the employee. | Could | Dashboard, Gateway, Telemetry |
-| FR-43 | *Does this match how you feel?* answer on each alert, stored as a self-report. | Could | Dashboard, Gateway, Telemetry, ML |
-| FR-44 | Outside working hours the agent records only active minutes per hour. | Must | Agent |
-| FR-45 | Team after-hours heatmap (day × hour); a cell is shown only if at least 5 people contributed. | Should | Telemetry, Gateway, Dashboard |
-| FR-46 | Live session state: the dashboard shows the current focused time and can pause the agent; the agent sends a heartbeat every minute. | Should | Agent, Gateway, Dashboard |
-| FR-47 | Trend view with an internal 0–100 fatigue index and the personal baseline band. | Should | ML, Telemetry, Dashboard |
+FR-38 to FR-47 came from the UI design. Their texts, priorities and acceptance criteria are in [`BOND_Requirements.md`](BOND_Requirements.md).
 
 ### UI corrections agreed with this architecture
 
@@ -237,7 +244,7 @@ The UI design adds features that are not yet in BURN-9. They are proposed as new
 
 ## 9. Coverage of Must requirements
 
-Every Must requirement from BURN-9 (`docs/requirements.md`) is covered by at least one component.
+Every Must requirement from BURN-9 (`docs/BOND_Requirements.md`) is covered by at least one component.
 
 | Requirement | Agent | Local store | Dashboard | Gateway | Telemetry | Task | ML | PostgreSQL / Docker |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

@@ -1,6 +1,6 @@
 @startuml use-cases
 ' BOND - Use case diagram
-title BOND - Use case diagram
+
 
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -47,7 +47,6 @@ UC6 <-- sys
 UC10 <-- sys
 
 tl --> UC6
-tl --> UC8
 hr --> UC6
 hr --> UC7
 hr --> UC9

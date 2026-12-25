@@ -24,7 +24,7 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 ## 2. Problem Statement
 
 1. **Delayed and Subjective Diagnostics:** Standard HR surveys and 1-on-1 meetings occur infrequently and suffer from subjective bias; employees often report fatigue only after performance drops or burnout occurs.
-2. **Intrusive Surveillance Tools:** Existing commercial solutions (Time Doctor, ActivTrak, Hubstaff) rely on invasive methods (screen captures, keyloggers, activity percentage trackers). This damages employee trust and violates privacy regulations (GDPR).
+2. **Intrusive Surveillance Tools:** Existing commercial solutions (Time Doctor, ActivTrak, Hubstaff) offer screenshots and activity tracking. This can reduce employee trust and raises privacy questions under the GDPR and the personal data law of Kazakhstan.
 3. **Static Task Allocation:** Task trackers (Jira, Linear) do not account for cognitive capacity fluctuations during the workday, often routing demanding tasks during peak fatigue.
 
 ---
@@ -51,10 +51,10 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 ## 5. Team & Responsibilities
 
 * **Baktiyar Kuanysh** — *Backend, Systems & AI Engineer*
-  * Microservices architecture (Golang)
+  * Backend service (Golang)
   * Telemetry ingestion pipelines and core calculation logic (Golang)
   * Machine learning models and baseline anomaly detection (Python, LightGBM)
-  * NATS JetStream event streaming, PostgreSQL schema design, and gRPC contracts
+  * PostgreSQL schema design and service contracts
 
 * **Yernur Syrlibayev** — *Frontend, Desktop UI & Product Engineer*
   * Web dashboard and data visualization (React, TypeScript, Vite)
@@ -71,23 +71,20 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 
 ## 7. Scope & Status
 
-* **Current Stage:** Pre-defense 1 (Diploma Project)
-* **Milestones:**
-  * [x] Problem formulation and project proposal ([docs/ProjectProposal.md](docs/ProjectProposal.md))
-  * [x] Monorepo structure, environment configurations, and CI/CD baseline
-  * [x] Literature review and analysis table ([docs/literature-review.md](docs/literature-review.md))
-  * [x] Existing systems and technology comparisons ([docs/existing-systems-comparison.md](docs/existing-systems-comparison.md), [docs/Techology_comparison.md](docs/Techology_comparison.md))
-  * [x] User interviews ([docs/interview_full.md](docs/interview_full.md))
-  * [x] Requirements specification with acceptance criteria ([docs/BOND_Requirements.md](docs/BOND_Requirements.md))
-  * [x] Architecture and diagrams ([docs/architecture.md](docs/architecture.md), [diagrams/](diagrams/))
-  * [x] Use cases and UX prototype ([docs/Use-cases.md](docs/Use-cases.md), [prototype](https://bond-ui-prototype.vercel.app/))
-  * [x] Verification and evaluation plan ([docs/Verification_Plan.md](docs/Verification_Plan.md))
-  * [x] Risk register, dependencies and milestones ([docs/project-management.md](docs/project-management.md))
-  * [ ] Protobuf definitions (`.proto`) and gRPC microservice scaffolding
-  * [ ] Desktop telemetry agent prototype (macOS / Windows)
-  * [ ] Baseline calculation and Z-score anomaly pipeline
-  * [ ] Web dashboard MVP (employee view & aggregated manager view)
-  * [ ] Task reordering service integration (Jira / Linear mock)
+* **Course:** Capstone Project (CP 2026). Weekly plan: [docs/project-management.md](docs/project-management.md)
+* **Done:** analysis and design documents, batch schema with Go and Python tests, agent with input capture and 5-minute features, proof of concept of the fatigue signal ([src/ml](src/ml/README.md))
+* **Next (week 4):** MVP — consent → typing → server → employee screen
+* **Later:** daily level with reasons (week 5), release with login, deletion and trends (week 6), tests and pilot (weeks 7–8), final package (weeks 9–10)
+* **Prior work:** the documents dated October 2026 were written before the course started
+
+| Document | |
+| :--- | :--- |
+| Requirements and backlog | [BOND_Requirements.md](docs/BOND_Requirements.md), [backlog.md](docs/backlog.md) |
+| Architecture and decisions | [architecture.md](docs/architecture.md), [adr/](docs/adr/README.md), [diagrams/](diagrams/) |
+| Privacy and standards | [privacy-data-flow.md](docs/privacy-data-flow.md), [standards-check.md](docs/standards-check.md) |
+| Plan and risks | [project-management.md](docs/project-management.md) |
+| Verification | [Verification_Plan.md](docs/Verification_Plan.md) |
+| Supervisor feedback, AI use | [supervisor-feedback.md](docs/supervisor-feedback.md), [ai-log.md](docs/ai-log.md) |
 
 ---
 
@@ -106,20 +103,19 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 * **Visualizations:** Recharts
 * **UI Components & Styling:** Ant Design, CSS Modules
 
-### Backend (Golang Microservices)
+### Backend (one Go service in the MVP, see docs/adr/ADR-004-one-go-service.md)
 * **API Gateway:** Go (Gin), JWT authentication, RBAC, WebSockets
 * **Telemetry Service:** Go (`pgx`), baseline tracking, Z-score computation
 * **Task Service:** Go, task reordering engine, Jira/Linear mock client
 
 ### ML Service
 * **Framework:** Python, FastAPI, gRPC
-* **Algorithms:** scikit-learn, LightGBM (unsupervised anomaly detection)
+* **Algorithms:** Z-score rules; Isolation Forest for comparison (scikit-learn)
 * **Environment:** Jupyter Notebooks (training/experiments)
 
 ### Infrastructure & Communication
 * **External API:** REST / JSON (Agent → Gateway, Web Dashboard → Gateway)
-* **Internal Communication:** gRPC + Protocol Buffers (`.proto`)
-* **Message Broker:** NATS JetStream (asynchronous processing of 5-minute telemetry batches)
+* **Internal Communication:** REST / JSON between the backend and the ML Service (gRPC and NATS JetStream are in the October target, not in the MVP)
 * **Database:** PostgreSQL (separate schemas per service)
 * **Deployment:** Docker Compose
 

@@ -1,76 +1,42 @@
 @startuml component
-' BOND - Component diagram (draft) with trust boundaries
-title BOND - Component diagram (draft)
-
+' BOND - Components of the MVP with trust boundaries (ADR-004)
 skinparam shadowing false
 skinparam defaultFontName Arial
-skinparam defaultFontSize 12
+skinparam defaultFontSize 15
 skinparam componentStyle rectangle
-skinparam nodesep 40
-skinparam ranksep 50
-skinparam package {
-  BorderThickness 2
-}
-skinparam package<<device>> {
-  BackgroundColor #EAF5EA
-  BorderColor #2E7D32
-}
-skinparam package<<server>> {
-  BackgroundColor #EEF3FA
-  BorderColor #2F5D8A
-}
-skinparam package<<external>> {
-  BackgroundColor #F5F5F5
-  BorderColor #888888
-  BorderStyle dashed
-}
+skinparam nodesep 35
+skinparam ranksep 40
 skinparam component {
   BackgroundColor #FFFFFF
+  BorderColor #2F5D8A
 }
 skinparam database {
   BackgroundColor #FFFFFF
+  BorderColor #2F5D8A
 }
+left to right direction
 
-package "Employee computer  -  TRUST BOUNDARY 1:\nraw events never leave this box" <<device>> {
-  package "OS (Windows / macOS)" <<external>> {
-    [OS input and\nwindow APIs] as osapi
-    [OS tray and\nnotifications] as osnotif
+rectangle "**Employee computer** (boundary 1: raw events stay here)" as pc #EAF5EA;line:2E7D32 {
+  component "**Desktop agent** (Python)\ninput timing, consent, pause\n5-minute summaries" as agent
+  database "**Local store** (SQLite)\nsettings, unsent summaries" as ls
+}
+component "**Web dashboard** (React)\nemployee: own data\nteam lead, HR: totals" as web
+
+rectangle "**BOND server**, Docker Compose (boundary 2: no data of one person for managers or HR)" as srv #EEF3FA;line:2F5D8A {
+  rectangle "**Backend**: one Go service" as be #FFFFFF;line:2F5D8A {
+    component "**gateway**\nlogin, roles,\nschema check" as gw
+    component "**telemetry**\nsummaries, baseline,\nZ-scores, team totals" as tel
+    component "**tasks**\nadvice, mock tracker" as task
   }
-  component "Desktop agent (Python, PyInstaller)\n--\npynput: input timing, active window\naggregation every 5 min; outside hours:\nactive minutes only\npystray menu + Tkinter status window\nhttpx: batch upload, outbox\nper-category consent flags" as agent
-  database "Local store (SQLite)\n--\nconsent, settings,\naggregated windows, outbox" as ls
+  component "**ML Service** (Python)\ndaily level, reasons" as ml
+  database "**PostgreSQL**\none schema per package" as db
 }
-
-component "Web dashboard\n(React + TypeScript + Vite,\nRecharts, Zustand, TanStack Query,\nAnt Design)\n--\nemployee: onboarding, dashboard, trend,\nalert details, check-in, privacy\nmanager: team, after-hours heatmap\nHR: support requests; admin settings" as web
-
-package "BOND server (Docker Compose)  -  TRUST BOUNDARY 2:\nno person-level data for managers or HR" <<server>> {
-  component "API Gateway (Go, Gin)\n--\nREST/JSON, WebSocket, JWT, roles\ndevice pairing, agent channel\nconsent log, support requests" as gw
-  queue "NATS JetStream\n(5-min agent batches)" as nats
-  component "Telemetry Service (Go, pgx)\n--\nbaseline, Z-scores, fatigue index,\ndaily summary and alerts,\nself-reports (check-in, feedback),\nteam aggregates and after-hours\nheatmap (k >= 5 per cell)" as tel
-  component "Task Service (Go)\n--\ntask reordering,\nJira/Linear mock (read-only)" as task
-  component "ML Service (Python)\n--\nFastAPI + gRPC\nfeature extraction,\nrisk model (rules, LightGBM),\nexplanations" as ml
-  database "PostgreSQL\n--\nseparate schema per service:\ngateway, telemetry, tasks" as db
-}
-
-osapi -down-> agent : raw events\n(local only)
-agent -down-> ls : aggregated\nwindows
-agent -up-> osnotif : tray, alerts
-
-agent -right-> gw : REST/JSON: aggregated batch\n(every 5 min); WebSocket:\nheartbeat, commands, alerts
-web -down-> gw : REST/JSON + WebSocket:\nown data or aggregates only
-
-gw -down-> nats : publish batch
-nats -down-> tel : consume batch
-gw -right-> tel : gRPC: summary,\ntrend, aggregates
-gw -left-> task : gRPC: suggestions
-task -down-> tel : gRPC: focus\nintervals
-tel -right-> ml : gRPC: score day,\nreasons
-tel -down-> db
-task -down-> db
-gw -down-> db : accounts
-
-legend bottom left
-  |= Never leaves the computer |= Leaves the computer |= Never shown to managers / HR |
-  | raw key and mouse events, key codes, typed text,\nprocess names, window titles, URLs | 5-min aggregated features under a\npseudonymous ID, over HTTPS | any one person's metrics, timeline\nor alerts (only groups of 5+) |
-endlegend
-footer Internal gRPC contracts (.proto) are kept in the shared /proto folder of the Git monorepo.
+agent --> ls
+agent --> gw : REST/JSON,\nevery 5 min
+web --> gw : REST/JSON
+gw --> tel
+gw --> task
+task --> tel
+tel --> ml : REST/JSON
+tel --> db
 @enduml

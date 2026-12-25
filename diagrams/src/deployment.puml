@@ -1,0 +1,35 @@
+@startuml deployment
+' BOND - Deployment of the prototype
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam nodesep 30
+left to right direction
+node "**Employee computer**\nWindows 11 or macOS 13+" as pc #EAF5EA {
+  artifact "bond-agent\n(PyInstaller)" as agent
+  database "SQLite" as sq
+  artifact "Web browser" as b1
+}
+node "**Team lead or HR computer**" as mg #F5F5F5 {
+  artifact "Web browser" as b2
+}
+node "**Server in Kazakhstan**, Docker Compose" as srv #EEF3FA {
+  node "proxy (TLS 1.2+)" as px {
+    artifact "static dashboard" as st
+  }
+  node "backend" as be {
+    artifact "Go service" as go
+  }
+  node "ml" as ml {
+    artifact "Python service" as py
+  }
+  database "postgres\ngateway, telemetry, tasks" as pg
+}
+agent --> sq
+agent --> px : HTTPS
+b1 --> px : HTTPS
+b2 --> px : HTTPS
+px --> be : HTTP
+be --> ml : HTTP
+be --> pg : SQL
+@enduml

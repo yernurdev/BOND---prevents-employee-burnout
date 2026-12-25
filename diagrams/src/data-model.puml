@@ -1,0 +1,82 @@
+@startuml data-model
+' BOND - Data model. Dashed lines are links by pseudonymous ID; the database does not enforce them.
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 45
+hide circle
+package "gateway" #EEF3FA {
+  entity teams {
+    * id <<PK>>
+    --
+    name, department
+  }
+  entity users {
+    * id <<PK>>
+    --
+    email, password_hash, role
+    team_id <<FK>>
+    pseudo_user_id <<unique>>
+  }
+  entity devices {
+    * id <<PK>>
+    --
+    user_id <<FK>>
+    token_hash, revoked_at
+  }
+  entity consent_events {
+    * id <<PK>>
+    --
+    user_id <<FK>>
+    at, kind
+  }
+}
+package "telemetry" #EAF5EA {
+  entity windows {
+    * pseudo_user_id, window_start <<PK>>
+    --
+    batch_id, features
+    insufficient
+  }
+  entity baselines {
+    * pseudo_user_id, feature <<PK>>
+    --
+    mean, std, calibrated
+  }
+  entity daily {
+    * pseudo_user_id, date <<PK>>
+    --
+    risk_level, pattern, reasons
+  }
+  entity alerts {
+    * id <<PK>>
+    --
+    pseudo_user_id, date <<FK>>
+    reason, state
+  }
+  entity team_daily {
+    * team_id, date <<PK>>
+    --
+    n_active (5 or more)
+    n_low, n_medium, n_high
+  }
+}
+package "tasks" #FFF7E8 {
+  entity suggestions {
+    * pseudo_user_id, date, task_ref <<PK>>
+    --
+    slot, reason
+  }
+}
+teams ||--o{ users
+users ||--o{ devices
+users ||--o{ consent_events
+daily ||--o{ alerts
+users |o..o{ windows
+users |o..o{ baselines
+users |o..o{ daily
+users |o..o{ suggestions
+teams |o..o{ team_daily
+@enduml

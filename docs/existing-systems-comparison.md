@@ -122,7 +122,7 @@ Research on keystroke dynamics reports that typing patterns carry information ab
 
 - BOND does not claim to be more accurate than these tools. Its detection quality will be measured in the evaluation phase against a rule-based baseline.
 - Not finding something in vendor documentation does not prove it is missing from the product. Items marked Unknown or Not documented should be checked through vendor demos or trial accounts where possible.
-- ActivTrak and RescueTime both state that they do not log keystrokes [2], [24], so project documents must not call them keyloggers. The honest contrast is that they log application and website usage (and, for ActivTrak, can optionally capture screenshots), whereas BOND reads neither content nor application identity.
+- ActivTrak and RescueTime both state that they do not log keystrokes [2], [24], so project documents must not call them keyloggers. The honest contrast is that they log application and website usage (and, for ActivTrak, can optionally capture screenshots), whereas BOND never reads content, and the name of the active application is replaced by a category on the device and never stored or sent.
 
 ## References
 

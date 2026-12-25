@@ -9,7 +9,7 @@ October 2026
 
 ## 1. Purpose
 
-This plan describes how we test BOND and how we measure if it works. Requirement IDs come from `docs/requirements.md`. FR-38–FR-47 are the new requirements from the UI design (`docs/architecture.md`, Section 8).
+This plan describes how we test BOND and how we measure if it works. Requirement IDs come from `docs/BOND_Requirements.md`.
 
 BOND gives fatigue indicators, not a diagnosis. So we compare its alerts with known test episodes and with what users report. We do not measure “burnout detection accuracy”.
 
@@ -34,12 +34,16 @@ Run in CI with Docker Compose. A replay driver feeds recorded or synthetic input
 
 | ID | Test | Pass condition | Requirements |
 |---|---|---|---|
-| IT-1 | One synthetic day goes through agent → gateway → NATS → Telemetry → ML. | The daily level and reasons match the expected values. | FR-09–FR-14, FR-30 |
-| IT-2 | Each gRPC call is tested with valid and invalid messages. | All services use the same `/proto` files and behave as defined. | Objective 4 |
+| IT-1 | One synthetic day goes through agent → gateway → telemetry → ML Service. | The daily level and reasons match the expected values. | FR-09–FR-14, FR-30 |
+| IT-2 | The calls between the backend and the ML Service are tested with valid and invalid messages. | Invalid messages are refused; valid ones give the defined result. | Objective 4 |
 | IT-3 | Each batch is sent twice; the network is cut for 1 hour. | No duplicates; no lost batches. | NFR-10 |
 | IT-4 | 1,000 batches are sent. | 95 % reach the dashboard within 60 s. | NFR-08 |
 | IT-5 | Pause is pressed in the dashboard. | The agent stops within 5 s. | FR-32, FR-46 |
 | IT-6 | A user with 30 days of data deletes everything. | No data left in any schema within 24 h. | FR-33, NFR-25 |
+| IT-7 | An HR account asks for trends of a department with 6 people and one with 4. | Shares per level for the first; no values for the second. | FR-24 |
+| IT-8 | One of 6 people opts out of team totals. | The totals count 5 people. | FR-25 |
+| IT-9 | The telemetry schema is searched for the names and e-mails of all test users. | Nothing is found. | NFR-04 |
+| IT-10 | Windows older than 90 days exist when the clean-up job runs. | They are deleted; newer ones stay. | NFR-05 |
 
 ### 2.3 End-to-end tests
 
@@ -57,6 +61,8 @@ One Playwright test per use case, run on the full system before each release.
 | E2E-8 | UC-08 Export | The file has all of the user’s own data and nothing about others. | FR-36 |
 | E2E-9 | UC-09 Support request | HR sees only the request (name, state, note); withdrawn requests disappear. | FR-41 |
 | E2E-10 | UC-10 Check-in | The answer is saved and visible only to the user; *Skip* saves nothing. | FR-42 |
+| E2E-11 | UC-04 What BOND collects | The screen shows the last sent batch and explains each field. | FR-35 |
+| E2E-12 | UC-01 in four browsers | E2E-2 passes in Chrome, Firefox, Edge and Safari. | NFR-22 |
 
 ### 2.4 Privacy checks
 
@@ -67,7 +73,7 @@ Run before each release. Any failure blocks the release.
 | PR-1 | Type a known 1,000-character text; record all traffic (mitmproxy) and the local files for 1 hour. | The text, or any 4-character part of it, is never found. | NFR-01 |
 | PR-2 | Search the code for screen, camera and window-title APIs; record traffic while opening known sites. | No such calls; no titles or URLs in traffic or storage. | NFR-02 |
 | PR-3 | Check every sent batch against the schema. | 100 % valid; no raw-event fields; no raw events kept on disk. | FR-09, NFR-03 |
-| PR-4 | Turn on local-only mode and record traffic. | Only anonymous team numbers leave the computer. | FR-16 |
+| PR-4 | Turn on local-only mode and record traffic. | Only one daily level under the pseudonymous ID leaves the computer. | FR-16 |
 | PR-5 | Use the computer at 22:00. | Only active minutes are saved, no typing or mouse data. | FR-44 |
 | PR-6 | Call every endpoint with manager, HR and admin tokens; open teams and heatmap cells with 1–4 people. | No personal data and no small-group data are returned. | FR-22, FR-23, FR-45 |
 | PR-7 | Collect before consent, withdraw consent, delete data. | Nothing before consent; collection stops within 5 s; deletion complete. | FR-31, FR-33, FR-34, NFR-25 |
@@ -130,14 +136,15 @@ We use the baseline as the bar instead of a fixed accuracy number. Field studies
 |---|---|---|
 | Synthetic | Our generator: 200 users, 8 weeks each, each with their own normal level. We add labelled fatigue, focus, low-input days (reading, meetings), keyboard-layout changes and after-hours work. | Main evaluation, because the true labels are known. |
 | SWELL-KW [2] | Public dataset: 25 people doing office tasks for about 3 hours under normal work, email interruptions and time pressure. Includes keyboard, mouse and app logs and stress self-reports. | To check that our features change under stress. Reported separately, because it measures short-term stress, not fatigue over days. |
-| Pilot | 5–10 volunteers use BOND for 3–4 weeks, with written consent. The daily check-in and *Does this match how you feel?* answers are the reference. | Field results, false alerts, lead time, usefulness. |
+| Pilot | 5–10 volunteers run the agent for about two weeks (weeks 6–7 of the course), with written consent. The first 5 working days build the baseline, the next days are scored. Once a day they answer one question: *Were you tired today? yes / no / skip.* Data stays on their computer; we get totals only (`privacy-data-flow.md`). | False alerts against the answers, the size of the real shift, usefulness. Too short for a reliable F1. |
 
 The field dataset of Naegelin et al. [1] is available only on request. If we get access, we will use it in the same way as SWELL-KW.
 
 ### 4.2 Splits
 
+- **Status:** the proof of concept in `src/ml/poc` already uses the generated data, the split, the baseline and the metrics below, with 40 working days per user.
 - **Synthetic:** split by user, 60 % train / 20 % validation / 20 % test, so test users are never seen in training. The first 5 working days of each user only build the baseline.
-- **Pilot:** too small for a fixed split. We leave one person out at a time, as in [1], and within each person we use the first weeks for the baseline and the last week for testing.
+- **Pilot:** too small for a fixed split. We leave one person out at a time, as in [1], and within each person the first 5 working days are the baseline and the later days are for testing.
 - Thresholds are tuned on validation data only.
 
 ### 4.3 Hardware and runs
@@ -148,7 +155,7 @@ The field dataset of Naegelin et al. [1] is available only on request. If we get
 | Backend and training | Docker Compose and Jupyter on one laptop (8 cores, 16 GB RAM), no GPU |
 | Synthetic evaluation | 5 runs with different random seeds; mean ± standard deviation |
 | Agent overhead | 3 runs of 8 hours on each OS |
-| Pilot | One run per person; per-person results and the median |
+| Pilot | 5–10 volunteers run the agent for about two weeks (weeks 6–7 of the course), with written consent. The first 5 working days build the baseline, the next days are scored. Once a day they answer one question: *Were you tired today? yes / no / skip.* Data stays on their computer; we get totals only (`privacy-data-flow.md`). | False alerts against the answers, the size of the real shift, usefulness. Too short for a reliable F1. |
 
 ## 5. Baseline
 
@@ -172,7 +179,7 @@ We compare it with BOND’s rules (personal baseline and Z-scores) and, if used,
 | 1 | Requirements | Must requirements with a passing test: 100 % | Traceability check |
 | 2 | Literature review | References that open: 100 % | Reference check before submission |
 | 3 | Comparison of existing systems | All criteria filled with a source | Re-check of vendor pages before the defence |
-| 4 | Architecture and `.proto` contracts | gRPC calls covered by tests: 100 % | IT-2 |
+| 4 | Architecture and contracts | Calls between services covered by tests: 100 % | IT-2 |
 | 5 | Desktop agent | Correct features; CPU ≤ 2 %; memory ≤ 100 MB | Agent unit tests, PF-1, PF-2, PF-4 |
 | 6 | Privacy by design | Leaks of content or personal data: 0 | PR-1–PR-9 |
 | 7 | Go backend | Correct Z-scores; 95 % of updates within 60 s; 403 for personal data | Unit tests, IT-1, IT-4 |

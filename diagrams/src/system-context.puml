@@ -1,6 +1,6 @@
 @startuml system-context
 ' BOND - System context diagram (draft)
-title BOND - System context
+
 
 skinparam shadowing false
 skinparam defaultFontName Arial

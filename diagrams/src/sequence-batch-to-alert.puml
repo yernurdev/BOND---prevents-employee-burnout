@@ -1,0 +1,39 @@
+@startuml sequence-batch-to-alert
+' BOND - From typing to an alert (UC-02), MVP version
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ParticipantPadding 12
+hide footbox
+actor Employee as e
+participant "Desktop agent" as a
+participant "Backend\n(gateway)" as g
+participant "Backend\n(telemetry)" as t
+database "PostgreSQL" as d
+participant "ML Service" as m
+
+e -> a : types, moves the mouse
+a -> a : every 5 min: build summary,\ndrop raw events (FR-09)
+a -> g : POST /api/v1/batches
+alt batch does not match the schema (NFR-03)
+  g --> a : 400
+else valid batch
+  g -> t : batch
+  t -> d : save, batch_id is unique (NFR-10)
+  g --> a : 202 + pending alerts
+end
+... end of the day ...
+t -> t : Z-scores (FR-12)
+t -> m : daily features
+m --> t : level and 1-3 reasons (FR-13, FR-30)
+alt fewer than 5 working days (FR-11)
+  t -> d : state "calibrating", no level
+else "do not disturb" or 2 alerts already shown
+  t -> d : add to the daily summary
+else alert allowed
+  t -> d : pending alert
+  a -> g : next batch
+  g --> a : 202 + alert
+  a --> e : quiet notification with the reason
+end
+@enduml

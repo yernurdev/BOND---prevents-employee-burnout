@@ -15,22 +15,22 @@
 
 | ID | Use case | Actors | Requirements |
 | :--- | :--- | :--- | :--- |
-| UC-01 | View personal workload and risk status | Employee | FR-11, FR-13, FR-17, FR-18, FR-30, NFR-08, NFR-16, NFR-18 |
+| UC-01 | View personal workload and risk status | Employee | FR-11, FR-13, FR-17, FR-18, FR-30, FR-46, FR-47, NFR-08, NFR-16, NFR-18 |
 | UC-02 | Receive and acknowledge an alert | Employee, System | FR-26, FR-27, FR-28, FR-29, FR-30, NFR-15, NFR-16 |
 | UC-03 | View recommendations | Employee | FR-19, FR-20, FR-27 |
-| UC-04 | Configure privacy and data sharing | Employee | FR-06, FR-25, FR-31, FR-32, FR-34, FR-35, NFR-14; proposed FR-38, FR-39, FR-40, FR-44 |
+| UC-04 | Configure privacy and data sharing | Employee | FR-06, FR-16, FR-25, FR-31, FR-32, FR-34, FR-35, FR-38, FR-39, FR-40, FR-44, NFR-14, NFR-27 |
 | UC-05 | Delete own data | Employee | FR-33, FR-34, NFR-14, NFR-25 |
-| UC-06 | View aggregated team trends | Team Lead / Manager, HR / Administrator, System | FR-21, FR-22, FR-23, FR-24; proposed FR-45 |
-| UC-07 | Configure thresholds | Employee (own), HR / Administrator (organisation) | FR-07, FR-08, FR-22, FR-29, NFR-05; proposed FR-40 |
-| UC-08 | Export report | Employee, Team Lead / Manager | FR-36 (own data); team report: see note |
-| UC-09 | Request support | Employee, HR / Administrator | proposed FR-41 |
-| UC-10 | Answer daily check-in | Employee, System | proposed FR-42, FR-43 |
+| UC-06 | View aggregated team trends | Team Lead / Manager, HR / Administrator, System | FR-21, FR-22, FR-23, FR-24, FR-45 |
+| UC-07 | Configure thresholds | Employee (own), HR / Administrator (organisation) | FR-07, FR-08, FR-22, FR-29, NFR-05, FR-40 |
+| UC-08 | Export report | Employee | FR-36 |
+| UC-09 | Request support | Employee, HR / Administrator | FR-41 |
+| UC-10 | Answer daily check-in | Employee, System | FR-42, FR-43 |
 
 Relations: UC-03 *extends* UC-01 (recommendations are shown from the status view). UC-05 *extends* UC-04 (withdrawing consent offers deletion).
 
-Requirement IDs marked *proposed* (FR-38–FR-47) come from the UI design and are listed in `docs/architecture.md`, Section 8. They are to be added to BURN-9.
+All requirement IDs are in `docs/BOND_Requirements.md`, which uses the same use case numbers.
 
-**Note on UC-08.** The employee's export of their own data is FR-36 (Must). The team-report export for team leads was a Could requirement and was dropped from the short BURN-9 version. If the use case stays in the diagram, it should come back as a Could requirement that exports only what the team view shows.
+**Note on UC-08.** The employee exports their own data (FR-36). The team-report export for team leads was dropped in October and is out of the use case and the diagram.
 
 ## 3. Key scenarios
 
@@ -84,7 +84,7 @@ Requirement IDs marked *proposed* (FR-38–FR-47) come from the UI design and ar
 | :--- | :--- |
 | **Actor** | Employee |
 | **Precondition** | Agent installed. |
-| **Requirements** | FR-06, FR-25, FR-31, FR-32, FR-34, FR-35, NFR-14; proposed FR-38, FR-39, FR-40, FR-44 |
+| **Requirements** | FR-06, FR-25, FR-31, FR-32, FR-34, FR-35, NFR-14, FR-38, FR-39, FR-40, FR-44 |
 
 **Main flow**
 1. On first start the desktop agent shows a pairing code and opens onboarding in the dashboard. The employee signs in and the agent is linked to the account (FR-38).
@@ -127,7 +127,7 @@ Requirement IDs marked *proposed* (FR-38–FR-47) come from the UI design and ar
 | :--- | :--- |
 | **Actors** | Team Lead / Manager; HR / Administrator; System (refreshes aggregates) |
 | **Precondition** | The user is logged in with the team lead or HR role. |
-| **Requirements** | FR-21, FR-22, FR-23, FR-24; proposed FR-45 |
+| **Requirements** | FR-21, FR-22, FR-23, FR-24, FR-45 |
 
 **Main flow**
 1. Each night the Telemetry Service runs its scheduled job to update team aggregates.
@@ -150,7 +150,7 @@ Requirement IDs marked *proposed* (FR-38–FR-47) come from the UI design and ar
 | :--- | :--- |
 | **Actors** | Employee (starts it); HR / Administrator |
 | **Precondition** | The employee is signed in. |
-| **Requirements** | proposed FR-41; exception to FR-23 |
+| **Requirements** | FR-41; exception to FR-23 |
 
 **Main flow**
 1. On the alert details page the employee chooses *Talk to someone — request support*.
@@ -172,7 +172,7 @@ Requirement IDs marked *proposed* (FR-38–FR-47) come from the UI design and ar
 | :--- | :--- |
 | **Actors** | System (offers it); Employee |
 | **Precondition** | Daily check-in is switched on in the employee's privacy settings. |
-| **Requirements** | proposed FR-42, FR-43 |
+| **Requirements** | FR-42, FR-43 |
 
 **Main flow**
 1. Once a day, at the summary time, the dashboard offers *How's today treating you?*.
