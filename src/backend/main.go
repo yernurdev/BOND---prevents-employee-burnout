@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -35,6 +36,11 @@ func run() error {
 	}
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
 
+	if cfg.JWTSecret == "" {
+		slog.Warn("JWT_SECRET is empty: using a random one, a restart signs everybody out")
+		cfg.JWTSecret = rand.Text() + rand.Text()
+	}
+
 	// docker compose stop sends SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -49,7 +55,7 @@ func run() error {
 		return err
 	}
 
-	gw := gateway.New(pool, telemetry.New(pool), tasks.New(pool))
+	gw := gateway.New(cfg, pool, telemetry.New(pool), tasks.New(pool))
 	return serve(ctx, &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           gw.Handler(),

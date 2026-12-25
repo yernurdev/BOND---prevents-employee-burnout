@@ -130,6 +130,7 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 | From → To | Protocol | Main calls / messages |
 | :--- | :--- | :--- |
 | OS → Desktop agent | pynput listeners, OS window API | key down/up, mouse move/click, active-window change |
+| Agent, dashboard → Gateway | REST/JSON over HTTPS | `POST /api/v1/auth/login {email, password}` → JWT access token (15 min); `GET /api/v1/me` → user_id, email, role |
 | Desktop agent → Gateway | REST/JSON over HTTPS (httpx) | `POST /api/v1/batches` (response: pending alerts), `DELETE /api/v1/me/data` |
 | Dashboard → Gateway | REST/JSON over HTTPS + WebSocket | `GET /api/v1/me/summary`, `GET /api/v1/me/trend?days=7|30`, `GET /api/v1/me/suggestions`, `POST /api/v1/me/alerts/{id}/ack`, `POST /api/v1/me/alerts/{id}/snooze`, `PUT /api/v1/me/settings`, `GET /api/v1/me/export?format=csv|json`, `GET /api/v1/teams/{id}/aggregate`, `GET /api/v1/org/trends`, `PUT /api/v1/admin/thresholds`, `WS /api/v1/ws` |
 | Desktop agent ↔ Gateway | WebSocket (wss) | `WS /api/v1/agent`: heartbeat every minute; commands `pause`, `resume`, `update_settings`, `update_consent`; `alert` |

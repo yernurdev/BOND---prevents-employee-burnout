@@ -8,7 +8,7 @@ One Go service ([ADR-004](../../docs/adr/ADR-004-one-go-service.md)). How to sta
 | :--- | :--- |
 | `main.go` | Start: settings, database, server, clean stop |
 | [`config`](config) | Settings from the environment |
-| [`db`](db) | Migrations and test accounts |
+| [`db`](db) | Migrations and test accounts; `dbtest` gives tests an empty database |
 | [`gateway`](gateway) | HTTP API. Calls `telemetry` and `tasks` |
 | [`telemetry`](telemetry) | Windows, baselines, summaries |
 | [`tasks`](tasks) | Task order |
@@ -16,6 +16,24 @@ One Go service ([ADR-004](../../docs/adr/ADR-004-one-go-service.md)). How to sta
 `gateway`, `telemetry` and `tasks` each use only their own database schema. `telemetry` and `tasks` do not import `gateway`.
 
 Errors are always `{"error": "code"}`, for example `{"error": "not_found"}`. Logs are JSON and never hold an IP address, a URL with parameters, headers or a body.
+
+## Login
+
+| Endpoint | Body | Answer |
+| :--- | :--- | :--- |
+| `POST /api/v1/auth/login` | `{"email", "password"}` | `{"access_token", "token_type": "Bearer", "expires_in": 900}` |
+| `GET /api/v1/me` | – | `{"user_id", "email", "role"}` of the caller |
+
+All endpoints except login and `/healthz` need the header `Authorization: Bearer <access_token>` (NFR-12). The token is a JWT valid for 15 minutes; there is no refresh token yet, so the client logs in again. It holds only the pseudonymous ID and the role. `user_id` is the value the agent puts in a batch.
+
+| Status | Code | When |
+| :--- | :--- | :--- |
+| 400 | `invalid_request` | The body is not valid |
+| 401 | `invalid_credentials` | Wrong e-mail or password |
+| 401 | `unauthorized` | No token, or it is wrong or expired: log in again |
+| 503 | `database_unavailable` | Try again later |
+
+New endpoints go in the `api` group in [`gateway.go`](gateway/gateway.go), which checks the token. `caller(c)` returns the ID and the role.
 
 ## Database
 
@@ -30,7 +48,7 @@ With `SEED_TEST_USERS=true` the backend also adds test accounts. The password is
 
 ## Tests
 
-The database tests create an empty database, run the migrations in it and drop it. Without `TEST_DATABASE_URL` they are skipped.
+The database and login tests create an empty database, run the migrations in it and drop it. Without `TEST_DATABASE_URL` they are skipped.
 
 ```bash
 export TEST_DATABASE_URL='postgres://USER:PASSWORD@localhost:5432/bond_db'   # values from .env

@@ -3,55 +3,19 @@ package db
 import (
 	"context"
 	"errors"
-	"fmt"
-	"os"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
-)
 
-// cleanDB creates an empty database on the server of TEST_DATABASE_URL and drops it after the test.
-func cleanDB(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL is not set, see src/backend/README.md")
-	}
-	ctx := context.Background()
-	admin, err := pgx.Connect(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	name := fmt.Sprintf("bond_test_%d", time.Now().UnixNano())
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)"); err != nil {
-			t.Error(err)
-		}
-		admin.Close(ctx)
-	})
-	cfg, err := pgxpool.ParseConfig(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.Database = name
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
-}
+	"github.com/yernurdev/bond/src/backend/db/dbtest"
+)
 
 func migrated(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	pool := cleanDB(t)
+	pool := dbtest.New(t)
 	if _, err := Migrate(context.Background(), pool); err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +55,7 @@ const (
 
 func TestMigrateCleanDB(t *testing.T) {
 	ctx := context.Background()
-	pool := cleanDB(t)
+	pool := dbtest.New(t)
 	n, err := Migrate(ctx, pool)
 	if err != nil || n == 0 {
 		t.Fatalf("first run: applied %d, err %v", n, err)

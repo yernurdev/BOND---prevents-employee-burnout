@@ -33,6 +33,9 @@ services:
       GATEWAY_PORT: "8080"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SEED_TEST_USERS: ${SEED_TEST_USERS:-false}
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     depends_on:
