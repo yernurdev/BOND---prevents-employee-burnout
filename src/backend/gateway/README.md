@@ -1,5 +1,5 @@
-# API Gateway
+# gateway
 
-Go (Gin) service and the only entry point for the agent and the dashboard: login, roles, batch check, publishing to NATS.
+Package of the backend and the only entry point for the agent and the dashboard (Gin): login, roles, batch check.
 
 Architecture: [section 3.4](../../../docs/architecture.md#34-api-gateway-go-gin). Database schema: `gateway`.
