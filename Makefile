@@ -12,7 +12,7 @@ endif
 PY := $(CURDIR)/$(VENV_BIN)/python
 
 # A module is picked up as soon as its go.mod, pyproject.toml or package.json exists.
-GO_MODULES  := $(patsubst %/go.mod,%,$(wildcard src/backend/*/go.mod tests/contract/go/go.mod))
+GO_MODULES  := $(patsubst %/go.mod,%,$(wildcard src/backend/go.mod src/backend/*/go.mod tests/contract/go/go.mod))
 PY_MODULES  := $(patsubst %/pyproject.toml,%,$(wildcard src/agent/pyproject.toml src/ml/pyproject.toml))
 WEB_MODULES := $(patsubst %/package.json,%,$(wildcard src/dashboard/package.json))
 PY_CONTRACT := $(wildcard tests/contract/python/requirements.txt)
