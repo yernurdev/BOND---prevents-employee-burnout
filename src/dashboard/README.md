@@ -24,6 +24,12 @@ The address of the API is `VITE_API_BASE_URL` in the `.env` of the repository ro
 | `src/layout`  | Navigation bar around the pages                                                      |
 | `src/pages`   | One file per page                                                                    |
 
+## Login
+
+The test accounts are in [src/backend/README.md](../backend/README.md#database). The token is kept in `sessionStorage`: a reload does not sign the user out, closing the tab does. It is valid for 15 minutes and there is no refresh token yet, so after that the login page opens and then returns to the same page.
+
+Hiding a page from a role is only for convenience. The backend checks every request.
+
 ## Checks
 
 ```bash
