@@ -1,0 +1,100 @@
+.ribbon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.metrics {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.readout {
+  min-height: 1.55em;
+  color: var(--on-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.plot {
+  position: relative;
+  height: 168px;
+  border-bottom: 1px solid #ffffff59;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.plot:focus-visible {
+  outline-color: #fff;
+}
+
+.bar {
+  position: absolute;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 3px 3px 0 0;
+  background: #fff;
+  opacity: 0.82;
+  transition: height 0.25s ease-out;
+}
+
+.plot:hover .bar,
+.plot:focus .bar {
+  opacity: 0.5;
+}
+
+.plot .bar[data-picked='true'] {
+  opacity: 1;
+}
+
+.break {
+  position: absolute;
+  bottom: 8px;
+  overflow: hidden;
+  color: var(--on-blue);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.axis {
+  position: relative;
+  height: 20px;
+  color: var(--on-blue);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.axis span:first-child {
+  transform: none;
+}
+
+.axis span:last-child {
+  transform: translateX(-100%);
+}
+
+@media (max-width: 600px) {
+  .plot {
+    height: 120px;
+  }
+
+  .break {
+    font-size: 0;
+  }
+
+  .axis span:nth-child(even):not(:last-child) {
+    display: none;
+  }
+}

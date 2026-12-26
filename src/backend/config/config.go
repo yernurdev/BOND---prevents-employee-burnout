@@ -17,6 +17,7 @@ type Config struct {
 	SeedTestUsers bool
 	JWTSecret     string // empty: main creates a random one
 	AccessTTL     time.Duration
+	RefreshTTL    time.Duration
 	CORSOrigins   []string
 }
 
@@ -42,6 +43,11 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("JWT_ACCESS_TTL_MINUTES must be from 1 to 15 (NFR-12)")
 	}
 	c.AccessTTL = time.Duration(minutes) * time.Minute
+	days, err := strconv.Atoi(env("JWT_REFRESH_TTL_DAYS", "7"))
+	if err != nil || days < 1 || days > 7 {
+		return c, fmt.Errorf("JWT_REFRESH_TTL_DAYS must be from 1 to 7 (NFR-12)")
+	}
+	c.RefreshTTL = time.Duration(days) * 24 * time.Hour
 	for _, o := range strings.Split(env("CORS_ALLOWED_ORIGINS", "http://localhost:5173"), ",") {
 		c.CORSOrigins = append(c.CORSOrigins, strings.TrimSpace(o))
 	}

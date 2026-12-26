@@ -22,9 +22,11 @@ Errors are always `{"error": "code"}`, for example `{"error": "not_found"}`. Log
 | Endpoint | Body | Answer |
 | :--- | :--- | :--- |
 | `POST /api/v1/auth/login` | `{"email", "password"}` | `{"access_token", "token_type": "Bearer", "expires_in": 900}` |
+| `POST /api/v1/auth/refresh` | the cookie | A new access token, same answer as login |
+| `POST /api/v1/auth/logout` | the cookie | 204, the cookie does not work any more |
 | `GET /api/v1/me` | – | `{"user_id", "email", "role"}` of the caller |
 
-All endpoints except login and `/healthz` need the header `Authorization: Bearer <access_token>` (NFR-12). The token is a JWT valid for 15 minutes; there is no refresh token yet, so the client logs in again. It holds only the pseudonymous ID and the role. `user_id` is the value the agent puts in a batch.
+All endpoints except `/auth/*` and `/healthz` need the header `Authorization: Bearer <access_token>` (NFR-12). The token is a JWT valid for 15 minutes; the agent logs in again after that. The dashboard sends `"remember": true` at login and gets a refresh token for 7 days in an httpOnly cookie; the database has only its hash. It holds only the pseudonymous ID and the role. `user_id` is the value the agent puts in a batch.
 
 | Status | Code | When |
 | :--- | :--- | :--- |
@@ -81,6 +83,33 @@ The schema is copied to `gateway/`, because Go can only embed files of its own m
 
 `signals` are means over the usable windows: in working hours and with at least 30 active seconds. A day counts for the calibration if it is before `date` and has enough data. There is no risk level yet: it comes with the baseline (BURN-40) and the ML Service.
 
+## Trend and windows
+
+| Endpoint | Answer |
+| :--- | :--- |
+| `GET /api/v1/me/trend?to=2026-10-23&days=30` | `{"days": [...]}`, oldest first, at most 90 days. Each day has `date`, `active_min`, `session_lengths_min`, `break_lengths_min`, `enough_data` and `signals`. Days without data are left out |
+| `GET /api/v1/me/windows?date=2026-10-23` | `{"windows": [...]}`, the 5-minute windows of that day: `start` in UTC, `active_seconds`, `insufficient` and the signals |
+
+Both take the user from the token. A wrong parameter gives 400 `invalid_date` or `invalid_days`.
+
+## Team
+
+`GET /api/v1/team/trend?to=2026-10-23&days=28` is for `manager` (their team) and `hr_admin` (all teams), others get 403 `forbidden`. It returns `name`, `members`, `min_people` and `days` with averages per person: `active_min`, `longest_min`, `breaks`, `after_hours_min`. Only employees count, not the manager. A day with fewer than 5 active people has `"enough": false` and no numbers (FR-22). There are no user IDs in the answer.
+
+## Stop collecting
+
+| Endpoint | Who calls it | What it does |
+| :--- | :--- | :--- |
+| `GET /api/v1/me/collection` | dashboard | `stopped`, `agent_online` (seen in the last 15 seconds), `agent_collecting` |
+| `PUT /api/v1/me/collection` | dashboard | `{"stopped": true}` stops, `false` starts again (FR-34) |
+| `POST /api/v1/me/agent` | agent, every 3 seconds | `{"collecting": true}`, the answer has `stopped` |
+
+While it is stopped, `POST /batches` answers 409 `collection_stopped`, so nothing new is stored even from an agent that has not noticed yet.
+
+## Delete my data
+
+`DELETE /api/v1/me/data` removes all batches and windows of the caller and answers 204 (FR-33). The account stays.
+
 ## New endpoints
 
 New endpoints go in the `api` group in [`gateway.go`](gateway/gateway.go), which checks the token. `caller(c)` returns the ID and the role.
@@ -94,7 +123,9 @@ With `SEED_TEST_USERS=true` the backend also adds test accounts. The password is
 | E-mail | Role | Password |
 | :--- | :--- | :--- |
 | `employee@bond.test` | employee | `bond-test` |
+| `employee2@bond.test` to `employee6@bond.test` | employee | `bond-test` |
 | `manager@bond.test` | manager | `bond-test` |
+| `hr@bond.test` | hr_admin | `bond-test` |
 
 ## Tests
 

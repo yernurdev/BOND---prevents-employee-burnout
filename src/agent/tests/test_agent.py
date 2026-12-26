@@ -5,16 +5,23 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from bond_agent import agent, consent
+from bond_agent import agent, consent, remote
 from bond_agent.client import Answer, Unavailable
 from bond_agent.events import KeyClass, KeyStroke
 from bond_agent.store import Store
 
 USER = "u_8f3a2b1c9d0e"
+WINDOW_START = 1_798_000_200
+
+
+def make_batch():
+    start = datetime.fromtimestamp(WINDOW_START, UTC).isoformat()
+    return {"batch_id": "old", "pseudo_user_id": USER, "windows": [{"start": start}]}
 
 
 class FakeClient:
@@ -23,12 +30,20 @@ class FakeClient:
         self.online = online
         self.calls = 0
         self.batches = []
+        self.stopped = False
+        self.reports = []
 
     def sign_in(self):
         self.calls += 1
         if not self.online:
             raise Unavailable("ConnectError")
         return self.user_id
+
+    def check_in(self, user_id, collecting):
+        if not self.online:
+            raise Unavailable("ConnectError")
+        self.reports.append(collecting)
+        return self.stopped
 
     def send(self, batch):
         if not self.online:
@@ -116,6 +131,62 @@ def test_withdrawal_stops_capture_and_drops_the_open_window(store):
     assert not capture.running
     assert client.batches == []
     assert store.count_batches() == 0
+
+
+def test_the_stop_button_works_without_a_restart(store, monkeypatch):
+    monkeypatch.setattr(remote, "CHECK_EVERY_S", 0.02)
+    consent.give(store)
+    store.add_batch(make_batch(), [WINDOW_START], time.time())
+    client = FakeClient()
+    client.send = lambda batch: Answer.STOPPED
+    stop = threading.Event()
+    captures = []
+
+    def make_capture(emit):
+        captures.append(FakeCapture(emit, int))
+        return captures[0]
+
+    def wait_for(condition):
+        end = time.monotonic() + 8
+        while not condition():
+            assert time.monotonic() < end
+            time.sleep(0.02)
+
+    thread = threading.Thread(
+        target=agent.run, args=(store, client, stop, make_capture, lambda: 1), daemon=True
+    )
+    thread.start()
+    try:
+        wait_for(lambda: captures and captures[0].running)
+        client.stopped = True
+        wait_for(lambda: not captures[0].running)
+        wait_for(lambda: client.reports[-1] is False)
+        assert store.count_batches() == 0
+        assert store.active_windows(USER, 0, time.time() + 1) == []
+        client.stopped = False
+        wait_for(lambda: captures[0].running)
+    finally:
+        stop.set()
+        thread.join(5)
+    assert consent.is_given(store)
+
+
+def test_stopped_stays_stopped_after_an_offline_restart(store):
+    consent.give(store)
+    client = FakeClient()
+    client.stopped = True
+    stop = threading.Event()
+    stop.set()
+    for online in (True, False):
+        client.online = online
+        captures = []
+
+        def make_capture(emit, captures=captures):
+            captures.append(FakeCapture(emit, int))
+            return captures[0]
+
+        agent.run(store, client, stop, make_capture, lambda: 1)
+        assert not captures[0].was_started
 
 
 def test_a_new_consent_text_asks_again(store, monkeypatch):

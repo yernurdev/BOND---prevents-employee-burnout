@@ -27,6 +27,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     response = await fetch(BASE_URL + path, {
       method: options.method ?? 'GET',
       headers,
+      credentials: path.startsWith('/auth/') ? 'include' : 'omit',
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {

@@ -4,7 +4,9 @@
   --line: #e7e8ec;
   --sunken: #f1f2f4;
   --blue: #3b5bff;
-  --blue-soft: #eaeeff;
+  --blue-soft: #eef1ff;
+  --blue-deep: #2742e0;
+  --on-blue: #dfe4ff;
   --purple: #4b10b4;
   --purple-soft: #efe8fb;
   --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -40,7 +42,7 @@ h1 {
 }
 
 h2 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -54,10 +56,47 @@ h2 {
   color: var(--muted);
 }
 
-.card {
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding: 28px 32px 24px;
+  border-radius: 24px;
+  background: var(--blue-deep);
+  color: #fff;
+}
+
+.hero h1 {
+  max-width: 20ch;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.heroText {
+  max-width: 68ch;
+  color: var(--on-blue);
+}
+
+.hero h1 + .heroText {
+  margin-top: 12px;
+}
+
+.note {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
   padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
+  background: var(--purple-soft);
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

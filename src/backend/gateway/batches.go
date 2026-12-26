@@ -61,6 +61,15 @@ func (g *Gateway) receiveBatch(c *gin.Context) {
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
+	stopped, err := g.isStopped(ctx, batch.UserID)
+	if err != nil {
+		databaseError(c, err)
+		return
+	}
+	if stopped {
+		fail(c, http.StatusConflict, "collection_stopped")
+		return
+	}
 	saved, err := g.telemetry.SaveBatch(ctx, batch)
 	if err != nil {
 		databaseError(c, err)

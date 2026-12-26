@@ -116,8 +116,8 @@ func TestSeedTestUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(users) != 2 || users[0].Role != "employee" || users[1].Role != "manager" {
-		t.Fatalf("want one employee and one manager, got %+v", users)
+	if len(users) != 8 || users[5].Role != "employee" || users[6].Role != "hr_admin" || users[7].Role != "manager" {
+		t.Fatalf("want 6 employees, HR and a manager, got %+v", users)
 	}
 	for _, u := range users {
 		if err := bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(TestPassword)); err != nil {
@@ -127,7 +127,7 @@ func TestSeedTestUsers(t *testing.T) {
 	wantCode(t, pool, uniqueViolation, `INSERT INTO gateway.users (email, password_hash, role)
 		VALUES ('Employee@bond.test', 'x', 'employee')`)
 	// Without an explicit value the database creates a valid pseudonymous ID.
-	mustExec(t, pool, `INSERT INTO gateway.users (email, password_hash, role) VALUES ('hr@bond.test', 'x', 'hr_admin')`)
+	mustExec(t, pool, `INSERT INTO gateway.users (email, password_hash, role) VALUES ('new@bond.test', 'x', 'hr_admin')`)
 	wantCode(t, pool, checkViolation, `INSERT INTO gateway.users (email, password_hash, role)
 		VALUES ('x@bond.test', 'x', 'root')`)
 }

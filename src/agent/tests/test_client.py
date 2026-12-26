@@ -17,6 +17,7 @@ class Server:
         self.valid = False
         self.batch_status = 202
         self.batches = []
+        self.stopped = False
 
     def expire(self):
         self.valid = False
@@ -32,6 +33,8 @@ class Server:
             return httpx.Response(401, json={"error": "unauthorized"})
         if request.url.path == "/api/v1/me":
             return httpx.Response(200, json={"user_id": self.user_id})
+        if request.url.path == "/api/v1/me/agent":
+            return httpx.Response(200, json={"stopped": self.stopped})
         assert request.url.path == "/api/v1/batches"
         if self.batch_status == 202:
             self.batches.append(json.loads(request.content))
@@ -77,10 +80,20 @@ def test_does_not_send_data_to_another_account(server):
     assert server.batches == []
 
 
-@pytest.mark.parametrize(("status", "answer"), [(202, Answer.STORED), (400, Answer.REFUSED)])
+@pytest.mark.parametrize(
+    ("status", "answer"), [(202, Answer.STORED), (400, Answer.REFUSED), (409, Answer.STOPPED)]
+)
 def test_final_answers(server, status, answer):
     server.batch_status = status
     assert connect(server).send(BATCH) is answer
+
+
+def test_check_in_tells_if_the_user_pressed_stop(server):
+    client = connect(server)
+    assert client.check_in(USER, collecting=True) is False
+    server.stopped = True
+    server.expire()
+    assert client.check_in(USER, collecting=True) is True
 
 
 @pytest.mark.parametrize("status", [302, 403, 404, 429, 500, 503])

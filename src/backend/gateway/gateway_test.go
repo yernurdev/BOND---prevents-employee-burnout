@@ -20,6 +20,7 @@ import (
 var testConfig = config.Config{
 	JWTSecret:   strings.Repeat("s", 32),
 	AccessTTL:   15 * time.Minute,
+	RefreshTTL:  7 * 24 * time.Hour,
 	CORSOrigins: []string{"http://localhost:5173"},
 }
 

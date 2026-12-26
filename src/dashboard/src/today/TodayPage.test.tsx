@@ -1,108 +1,101 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { queryClient } from '../api/queryClient';
+import { addDays, dayTitle } from '../data/format';
+import { endRest } from '../rest/rest';
+import { makeDay, makeDays, makeWindow, TODAY } from '../test/days';
 import { openApp, resetSession, signInAs, stubApi } from '../test/app';
-import { addDays, toDay } from './format';
-import type { Summary } from './summary';
 
-const TODAY = toDay(new Date());
-
-const SUMMARY: Summary = {
-  date: TODAY,
-  updated_at: '2026-12-28T10:10:02Z',
-  active_min: 80,
-  session_lengths_min: [50, 30],
-  break_lengths_min: [10],
-  after_hours_min: 20,
-  category_min: { Communication: 20, Development: 60, Browser: 0 },
-  enough_data: true,
-  signals: {
-    keys_per_min: 58.2,
-    dwell_ms: 96.1,
-    flight_ms: 204.7,
-    correction_rate: 0.083,
-    mouse_speed_px_s: 1412,
-    mouse_direction_changes: 37,
-    window_switches: null,
-  },
-  calibration: { days: 3, days_needed: 5 },
-};
-
-const EMPTY: Summary = {
-  ...SUMMARY,
-  updated_at: null,
-  active_min: 0,
-  session_lengths_min: [],
-  break_lengths_min: [],
-  after_hours_min: 0,
-  category_min: null,
-  enough_data: false,
-};
+const windows = [makeWindow('09:00'), makeWindow('09:05', 72), makeWindow('10:00')];
 
 beforeEach(() => signInAs('employee'));
-afterEach(resetSession);
+afterEach(() => {
+  resetSession();
+  endRest();
+});
 
-function valueOf(name: string) {
-  return screen.getByText(name).nextElementSibling?.textContent;
+function open(days = makeDays()) {
+  const fetch = stubApi({ '/me/trend': [200, { days }], '/me/windows': [200, { windows }] });
+  openApp('/today');
+  return fetch;
 }
 
 it('shows the numbers of the day (FR-18)', async () => {
-  stubApi({ [`/me/summary?date=${TODAY}`]: [200, SUMMARY] });
-  openApp('/today');
-  expect(await screen.findByText('Calibrating')).toBeVisible();
-  expect(screen.getByText('3 of 5 days')).toBeVisible();
-  expect(valueOf('Active time')).toBe('1 h 20 min');
-  expect(valueOf('Work sessions')).toBe('2');
-  expect(valueOf('Breaks')).toBe('1');
-  expect(valueOf('After hours')).toBe('20 min');
-  expect(valueOf('Corrections')).toBe('8.3 %');
-  expect(valueOf('Mouse speed')).toBe('1,412 px/s');
-  expect(valueOf('Window switches')).toBe('Not collected');
-  expect(valueOf('Development')).toBe('1 h');
-  expect(screen.queryByText('Browser')).toBeNull();
-  const rhythm = within(screen.getByRole('list', { name: /Sessions and breaks/ }));
-  expect(rhythm.getAllByRole('listitem').map((item) => item.title)).toEqual([
-    'Work, 50 min',
-    'Break, 10 min',
-    'Work, 30 min',
-  ]);
-});
-
-it.each<[string, Partial<Summary>]>([
-  ['Not enough data', { enough_data: false }],
-  ['Usual rhythm known', { calibration: { days: 5, days_needed: 5 } }],
-])('says "%s"', async (label, change) => {
-  stubApi({ '/me/summary': [200, { ...SUMMARY, ...change }] });
-  openApp('/today');
-  expect(await screen.findByText(label)).toBeVisible();
-});
-
-it('shows no numbers for a day without data', async () => {
-  stubApi({ '/me/summary': [200, EMPTY] });
-  openApp('/today');
-  expect(await screen.findByText('No data')).toBeVisible();
-  expect(screen.queryByText('Active time')).toBeNull();
-});
-
-it('opens earlier days but not the future', async () => {
-  const fetch = stubApi({ '/me/summary': [200, EMPTY] });
-  openApp('/today');
-  expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
-  await waitFor(() =>
-    expect(fetch.mock.lastCall?.[0]).toMatch(new RegExp(`date=${addDays(TODAY, -1)}$`)),
+  open();
+  expect(await screen.findByRole('heading', { name: 'A usual day so far' })).toBeVisible();
+  expect(screen.getByText('Active time').nextSibling).toHaveTextContent(
+    '1 h 20 minusually 1 h 20 min',
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
-  expect(await screen.findByRole('heading', { level: 1, name: 'My day' })).toBeVisible();
+  expect(screen.getByText('Longest without a break').nextSibling).toHaveTextContent('50 min');
+  expect(screen.getByRole('link', { name: /Typing speed/ })).toHaveTextContent('60 keys/min');
+  expect(screen.getByRole('link', { name: /Window switches/ })).toHaveTextContent('Not collected');
+});
+
+it('says what changed most (FR-30)', async () => {
+  open(makeDays({ correction_rate: 0.12 }));
+  expect(
+    await screen.findByRole('heading', { name: 'You corrected more than usual today' }),
+  ).toBeVisible();
+  expect(screen.getByText('Corrections +50 %, compared with 6 earlier days.')).toBeVisible();
+});
+
+it.each([
+  ['BOND is learning your usual rhythm', [makeDay(1), makeDay(0)]],
+  ['Not enough data yet today', [makeDay(0, {}, { enough_data: false })]],
+  ['Nothing recorded today yet', [makeDay(1)]],
+  ['Welcome to BOND', []],
+])('says "%s"', async (title, days) => {
+  open(days);
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible();
+});
+
+it('reads the windows with the keyboard', async () => {
+  open();
+  const plot = await screen.findByRole('group', { name: /3 active 5-minute windows/ });
+  fireEvent.keyDown(plot, { key: 'ArrowRight' });
+  fireEvent.keyDown(plot, { key: 'ArrowRight' });
+  expect(screen.getByText(/^09:05: active 3 min 20 s, typing speed 72 keys\/min/)).toBeVisible();
+});
+
+it('opens another day from the week, but not the future', async () => {
+  const fetch = open();
+  const yesterday = addDays(TODAY, -1);
+  fireEvent.click(
+    await screen.findByRole('button', { name: new RegExp(`^${dayTitle(yesterday)}`) }),
+  );
+  // yesterday has 5 days before it
+  expect(await screen.findByRole('heading', { name: 'A usual day' })).toBeVisible();
+  expect(fetch.mock.calls.map(([url]) => url).join()).toContain(`date=${yesterday}`);
+  expect(screen.getByRole('button', { name: 'Week after' })).toBeDisabled();
+});
+
+it('starts and ends a break', async () => {
+  open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Take a break' }));
+  fireEvent.click(await screen.findByText('5 minutes'));
+  expect(await screen.findByText(/^(5:00|4:59)$/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'End break' }));
+  expect(screen.queryByText(/Look away/)).toBeNull();
 });
 
 it('keeps the last numbers when the server stops answering', async () => {
   let online = true;
-  stubApi({ '/me/summary': () => (online ? [200, SUMMARY] : [400, {}]) });
+  stubApi({
+    '/me/trend': () => (online ? [200, { days: makeDays() }] : [400, {}]),
+    '/me/windows': [200, { windows }],
+  });
   openApp('/today');
-  await screen.findByText('Calibrating');
+  await screen.findByText('Active time');
   online = false;
-  await queryClient.refetchQueries();
+  await act(() => queryClient.refetchQueries());
   expect(await screen.findByText(/last known numbers/)).toBeVisible();
-  expect(screen.getByText('Calibrating')).toBeVisible();
+  expect(screen.getByText('Active time')).toBeVisible();
+});
+
+it('goes a week back to the last day with data', async () => {
+  open([makeDay(9), ...makeDays()]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Week before' }));
+  expect(screen.getByRole('button', { pressed: true })).toHaveAccessibleName(
+    new RegExp(`^${dayTitle(addDays(TODAY, -9))}`),
+  );
 });
