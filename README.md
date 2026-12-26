@@ -197,4 +197,6 @@ To see your own data instead, run the agent: [src/agent/README.md](src/agent/REA
 | `make lint` | Runs the linters of every module |
 | `make proto` | Generates Go and Python code from `proto/` |
 
+The same checks run on GitHub for every pull request ([ci.yml](.github/workflows/ci.yml)): Go with PostgreSQL, Python on Linux, Windows and macOS, the dashboard, and `make demo` with the restart test. Merge only when they are green.
+
 If `python3` is older than 3.11, choose another one: `make setup PYTHON=python3.12`. A module is included in `make test` and `make lint` as soon as it has a `go.mod`, `pyproject.toml` or `package.json`. `make up` needs `docker-compose.yml`, `make proto` needs [buf](https://buf.build) and the `.proto` files.
