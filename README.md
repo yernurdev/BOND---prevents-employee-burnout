@@ -72,9 +72,9 @@ The backend processes aggregated telemetry batches, tracks individual baselines,
 ## 7. Scope & Status
 
 * **Course:** Capstone Project (CP 2026). Weekly plan: [docs/project-management.md](docs/project-management.md)
-* **Done:** analysis and design documents, batch schema with Go and Python tests, agent with input capture and 5-minute features, proof of concept of the fatigue signal ([src/ml](src/ml/README.md))
-* **Next (week 4):** MVP — consent → typing → server → employee screen
-* **Later:** daily level with reasons (week 5), release with login, deletion and trends (week 6), tests and pilot (weeks 7–8), final package (weeks 9–10)
+* **Done:** analysis and design documents, batch schema with Go and Python tests, proof of concept of the fatigue signal ([src/ml](src/ml/README.md)), and the MVP: consent → typing → backend → employee screen ([demo](#demo))
+* **Next (week 5):** personal baseline, daily level with reasons, tray menu, installer
+* **Later:** release with login, deletion and trends (week 6), tests and pilot (weeks 7–8), final package (weeks 9–10)
 * **Prior work:** the documents dated October 2026 were written before the course started
 
 | Document | |
