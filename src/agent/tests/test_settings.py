@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -41,3 +42,25 @@ def test_values_come_from_env():
 def test_bad_value_names_the_setting(name, value):
     with pytest.raises(SettingsError, match=name):
         load_settings({name: value})
+
+
+def test_data_dir_and_account(tmp_path):
+    settings = load_settings(
+        {"AGENT_DATA_DIR": str(tmp_path), "AGENT_EMAIL": "a@bond.test", "AGENT_PASSWORD": "secret"}
+    )
+    assert settings.data_dir == tmp_path
+    assert (settings.email, settings.password) == ("a@bond.test", "secret")
+    assert "secret" not in repr(settings)
+
+
+@pytest.mark.parametrize(
+    ("platform", "env", "expected"),
+    [
+        ("darwin", {}, Path.home() / "Library/Application Support/BOND"),
+        ("win32", {"LOCALAPPDATA": "local"}, Path("local/BOND")),
+        ("linux", {}, Path.home() / ".local/share/bond"),
+    ],
+)
+def test_default_data_dir(monkeypatch, platform, env, expected):
+    monkeypatch.setattr("bond_agent.settings.sys.platform", platform)
+    assert load_settings(env).data_dir == expected

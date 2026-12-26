@@ -47,13 +47,32 @@ On macOS first allow your terminal in System Settings > Privacy & Security > Inp
 
 The limits are constants at the top of [`bond_agent/features.py`](bond_agent/features.py). They are our starting values, to be checked on pilot data.
 
+## Local store and sending
+
+[`bond_agent/batch.py`](bond_agent/batch.py) puts every closed window in a batch of the format [`batch.v1.schema.json`](../../schemas/batch.v1.schema.json) and saves it in one SQLite file, `agent.db`. Only the current user of the computer can read the file. [`bond_agent/sender.py`](bond_agent/sender.py) sends the batches in the background, the oldest first.
+
+| Answer of the server | What the agent does |
+| :--- | :--- |
+| 202 | Deletes its copy |
+| 400 | Deletes its copy and logs the batch ID: this batch would never be accepted |
+| 401 | Signs in again and repeats |
+| Anything else, or no connection | Keeps the batch and tries again after 5 s, then 10 s, up to 5 minutes |
+
+A batch keeps its `batch_id` when it is sent again, so the server does not count it twice. Batches that could not be sent for 7 days are deleted (NFR-10).
+
+The day summary in a batch is built from the active windows of the local day. A break is at least one window without any input, so lengths are in steps of 5 minutes (FR-07). Working hours are not in the settings yet, so `outside_working_hours` is always `false`.
+
 ## Settings
 
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
 | `AGENT_GATEWAY_URL` | `http://localhost:8080/api/v1` | Gateway API. Must be `https` outside localhost (NFR-11) |
 | `AGENT_BATCH_INTERVAL_SECONDS` | `300` | Window length. Must divide an hour |
+| `AGENT_DATA_DIR` | see below | Folder of the local store |
+| `AGENT_EMAIL`, `AGENT_PASSWORD` | empty | Only for test accounts |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warning` or `error` |
+
+Default folder of the local store: `~/Library/Application Support/BOND` on macOS, `%LOCALAPPDATA%\BOND` on Windows.
 
 ## Logs
 
