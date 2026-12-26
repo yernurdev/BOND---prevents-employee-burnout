@@ -10,8 +10,6 @@ USER = "u_8f3a2b1c9d0e"
 
 
 class FakeClient:
-    """Gives the prepared answers in turn, then accepts everything."""
-
     def __init__(self, *answers):
         self.answers = list(answers)
         self.sent = []

@@ -5,7 +5,7 @@ import pytest
 from bond_agent.batch import save_window, sessions_and_breaks
 
 USER = "u_8f3a2b1c9d0e"
-MORNING = datetime(2026, 12, 28, 9, 0).timestamp()  # local time
+MORNING = datetime(2026, 12, 28, 9, 0).timestamp()
 
 
 def minutes(*ranges: tuple[int, int]) -> list[int]:
@@ -17,7 +17,7 @@ def minutes(*ranges: tuple[int, int]) -> list[int]:
     [
         ([], ([], [])),
         (minutes((0, 5)), ([5], [])),
-        (minutes((0, 50), (60, 90)), ([50, 30], [10])),  # the example of FR-07
+        (minutes((0, 50), (60, 90)), ([50, 30], [10])),  # FR-07
         (minutes((0, 5), (10, 15)), ([5, 5], [5])),
     ],
 )

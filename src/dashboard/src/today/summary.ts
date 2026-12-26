@@ -11,7 +11,6 @@ export interface Signals {
   window_switches: number | null;
 }
 
-/** GET /me/summary, described in src/backend/README.md. */
 export interface Summary {
   date: string | null;
   updated_at: string | null;
@@ -27,15 +26,13 @@ export interface Summary {
 
 export type DayState = 'empty' | 'insufficient' | 'calibrating' | 'ready';
 
-/** What the screen says first. Without the baseline there is no level, so none is shown (FR-11). */
 export function dayState(summary: Summary): DayState {
   if (!summary.updated_at) return 'empty';
-  if (!summary.enough_data) return 'insufficient'; // FR-10
+  if (!summary.enough_data) return 'insufficient';
   if (summary.calibration.days < summary.calibration.days_needed) return 'calibrating';
   return 'ready';
 }
 
-/** The agent sends a batch every 5 minutes. Asking once a minute shows it in time (NFR-08). */
 export function useSummary(date: string) {
   return useQuery({
     queryKey: ['summary', date],

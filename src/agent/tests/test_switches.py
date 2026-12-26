@@ -17,7 +17,6 @@ def count(*windows):
 
 
 def test_12_changes_are_12_switches_in_the_window():
-    """The acceptance criterion of FR-05."""
     switches = count(*[1, 2] * 6, 1)
     closed = []
     aggregator = WindowAggregator(300, closed.append)
@@ -38,7 +37,6 @@ def test_no_active_window_is_not_a_switch():
 
 
 def test_switches_alone_are_not_activity():
-    """A program can change the window while the user is away: that is still a break."""
     closed = []
     aggregator = WindowAggregator(300, closed.append)
     aggregator.add(WindowSwitch(10))

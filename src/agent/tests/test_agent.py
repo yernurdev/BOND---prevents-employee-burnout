@@ -38,8 +38,6 @@ class FakeClient:
 
 
 class FakeCapture:
-    """Emits one key when it starts and then calls the given function."""
-
     def __init__(self, emit, then):
         self.emit, self.then = emit, then
         self.running = False
@@ -56,8 +54,6 @@ class FakeCapture:
 
 
 class FastEvent:
-    """An event whose wait() does not wait."""
-
     def __init__(self, event):
         self.event = event
 

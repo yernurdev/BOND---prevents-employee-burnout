@@ -1,5 +1,3 @@
-"""Command line entry point: python -m bond_agent"""
-
 import argparse
 import getpass
 import json
@@ -31,11 +29,11 @@ def run(settings: Settings) -> int:
         return _fail(f"AGENT_BATCH_INTERVAL_SECONDS must be {WINDOW_SECONDS} to send batches")
     store = Store(settings.data_dir / "agent.db")
     try:
-        if not consent.is_given(store):  # before the password: there is nothing to sign in for
+        if not consent.is_given(store):
             return _fail("nothing is collected without your consent: bond-agent consent")
         client = GatewayClient(settings.gateway_url, *_ask_account(settings))
         stop = threading.Event()
-        for name in (signal.SIGINT, signal.SIGTERM):  # not earlier: Ctrl+C works in the questions
+        for name in (signal.SIGINT, signal.SIGTERM):  # after the questions, so Ctrl+C works there
             signal.signal(name, lambda *_: stop.set())
         try:
             agent.run(store, client, stop)
@@ -81,7 +79,6 @@ def ask_consent(settings: Settings, withdraw: bool) -> int:
 
 
 def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int:
-    """Print event counts and window features to see that capture works. Nothing is stored."""
     counts: Counter[str] = Counter()
     aggregator = WindowAggregator(
         window_seconds, lambda window: _print(json.dumps(window.to_dict(), indent=2))
@@ -124,7 +121,7 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
 def _read_line(question: str) -> str:
     try:
         return input(question)
-    except EOFError:  # no terminal: silence is not consent
+    except EOFError:  # no terminal, silence is not a yes
         return ""
 
 

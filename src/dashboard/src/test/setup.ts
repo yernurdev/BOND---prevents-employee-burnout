@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Ant Design asks for the screen size, and jsdom has none.
+// antd needs it, jsdom doesn't have it
 window.matchMedia = (query) =>
   ({
     matches: false,

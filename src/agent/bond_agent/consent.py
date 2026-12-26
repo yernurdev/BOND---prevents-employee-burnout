@@ -1,10 +1,8 @@
-"""Consent of the person at this computer (FR-31, FR-34). Nothing is collected without it."""
-
 import time
 
 from bond_agent.store import Store
 
-# Raise the number when TEXT changes in meaning: everybody is asked again.
+# bump it when the text changes, everyone gets asked again
 VERSION = 2
 
 TEXT = """\
@@ -43,5 +41,4 @@ def give(store: Store) -> None:
 
 
 def withdraw(store: Store) -> None:
-    """Also deletes everything that is still on this computer and not sent."""
     store.clear()

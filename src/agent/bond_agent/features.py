@@ -1,8 +1,3 @@
-"""Features of one window, computed from raw events (FR-02, FR-03, FR-04, FR-10).
-
-Field names and units are the ones of the batch schema. A feature without data is None.
-"""
-
 import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
@@ -86,7 +81,6 @@ def compute_features(
 
 
 def _active_seconds(events: Sequence[InputEvent], start: float, window_seconds: int) -> int:
-    """Number of seconds of the window with at least one press, release or mouse event."""
     seconds = {math.floor(event.at - start) for event in events}
     seconds |= {math.floor(e.pressed_at - start) for e in events if isinstance(e, KeyStroke)}
     return sum(0 <= second < window_seconds for second in seconds)
@@ -98,10 +92,7 @@ def _dwell_times(strokes: Sequence[KeyStroke]) -> list[float]:
 
 
 def _flight_times(strokes: Sequence[KeyStroke]) -> list[float]:
-    """Time from the release of a key to the press of the next one.
-
-    Fast typists press the next key before releasing the last one. That counts as 0.
-    """
+    # fast typists press the next key before releasing the last one, that's 0
     times = (max(0.0, b.pressed_at - a.released_at) for a, b in pairwise(strokes))
     return [t for t in times if t <= MAX_FLIGHT_S]
 
@@ -114,7 +105,6 @@ def _mean_var_ms(seconds: Sequence[float]) -> MeanVar | None:
 
 
 def _movement(moves: Sequence[MouseEvent]) -> tuple[float, int]:
-    """Mean speed while the mouse is moving, and the number of direction changes."""
     distance = duration = 0.0
     turns = 0
     direction: float | None = None

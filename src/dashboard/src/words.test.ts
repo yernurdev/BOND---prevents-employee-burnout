@@ -6,7 +6,7 @@ const files = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], {
   eager: true,
 });
 
-/** NFR-18: the interface speaks of rhythm and signals, not of illness. */
+// NFR-18
 it('has no medical words', () => {
   expect(Object.keys(files).length).toBeGreaterThan(5);
   for (const [name, text] of Object.entries(files)) {

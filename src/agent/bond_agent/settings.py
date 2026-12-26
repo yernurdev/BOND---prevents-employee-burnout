@@ -1,5 +1,3 @@
-"""Agent settings, read from environment variables (see config/.env.example)."""
-
 import logging
 import sys
 from collections.abc import Mapping
@@ -12,7 +10,7 @@ LOG_LEVELS = ("debug", "info", "warning", "error")
 
 
 class SettingsError(ValueError):
-    """A setting has a value the agent cannot work with."""
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +44,7 @@ def _gateway_url(value: str) -> str:
 
 
 def _window_seconds(value: str) -> int:
-    # Windows start on fixed UTC marks (10:00, 10:05, ...), so the length has to divide an hour.
+    # windows start at 10:00, 10:05 and so on, so it has to divide an hour
     try:
         seconds = int(value)
     except ValueError:

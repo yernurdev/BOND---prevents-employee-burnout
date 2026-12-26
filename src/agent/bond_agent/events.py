@@ -1,8 +1,4 @@
-"""Raw input events. They live only in memory and only until the current window closes (FR-09).
-
-There is no field for a character or a key code, so no later step can store or send one (FR-01).
-Times are Unix time in seconds.
-"""
+# no field for a character or key code on purpose, so nothing can leak it (FR-01)
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -22,15 +18,13 @@ class MouseAction(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class KeyStroke:
-    """One key press together with its release."""
-
     pressed_at: float
     released_at: float
     key_class: KeyClass
 
     @property
     def at(self) -> float:
-        """The moment the event became known, which is the release."""
+        # we know about the key only when it is released
         return self.released_at
 
 
@@ -44,8 +38,6 @@ class MouseEvent:
 
 @dataclass(frozen=True, slots=True)
 class WindowSwitch:
-    """Another window became active. There is no field that says which one (FR-05)."""
-
     at: float
 
 

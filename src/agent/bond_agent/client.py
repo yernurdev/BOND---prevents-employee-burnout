@@ -1,5 +1,3 @@
-"""HTTP client of the gateway (src/backend/README.md)."""
-
 from enum import Enum, auto
 from typing import Any
 
@@ -9,23 +7,20 @@ TIMEOUT_S = 10
 
 
 class Unavailable(Exception):
-    """The server cannot be reached or has a problem. Try again later."""
+    pass
 
 
 class SignInError(Exception):
-    """The server does not accept the e-mail and password."""
+    pass
 
 
 class Answer(Enum):
-    STORED = auto()  # saved now or already saved before
-    REFUSED = auto()  # not valid, so it will never be accepted
+    STORED = auto()
+    REFUSED = auto()  # broken batch, no point in retrying
 
 
 class GatewayClient:
-    """There is no refresh token, so the client signs in again when the token expires (15 minutes).
-
-    For that the password stays in memory. It is never written to disk.
-    """
+    # no refresh token yet, so we keep the password in memory and just log in again
 
     def __init__(
         self,
@@ -41,7 +36,6 @@ class GatewayClient:
         self._http.close()
 
     def sign_in(self) -> str:
-        """Returns the pseudonymous ID of the account."""
         self._http.headers.pop("Authorization", None)
         response = self._request("POST", "/auth/login", json=self._credentials)
         if response.status_code in (400, 401):
@@ -53,7 +47,7 @@ class GatewayClient:
         response = self._request("POST", "/batches", json=batch)
         if response.status_code == 401:
             if self.sign_in() != batch["pseudo_user_id"]:
-                raise SignInError  # the account was replaced by another one
+                raise SignInError  # not our account anymore
             response = self._request("POST", "/batches", json=batch)
         if response.status_code == 202:
             return Answer.STORED

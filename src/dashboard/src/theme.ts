@@ -1,6 +1,6 @@
 import type { ThemeConfig } from 'antd';
 
-/** The colors of the prototype for Ant Design. The same values are CSS variables in styles.css. */
+// same colors as in styles.css
 export const theme: ThemeConfig = {
   token: {
     colorPrimary: '#3b5bff',

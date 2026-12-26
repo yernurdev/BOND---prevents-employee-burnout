@@ -14,14 +14,10 @@ export interface User {
 interface Session {
   token: string | null;
   user: User | null;
-  /** True after the token ran out, so the login page can say why it is shown. */
   expired: boolean;
 }
 
-/**
- * Kept in sessionStorage: a reload does not sign the user out, closing the tab does.
- * The token lives 15 minutes and the backend has no refresh token yet.
- */
+// sessionStorage survives a reload but not closing the tab. No refresh token yet
 export const useSession = create<Session>()(
   persist((): Session => ({ token: null, user: null, expired: false }), {
     name: 'bond-session',
@@ -35,7 +31,7 @@ export async function signIn(email: string, password: string): Promise<void> {
     body: { email, password },
   });
   const user = await request<User>('/me', { token });
-  queryClient.clear(); // nothing of the previous user may stay on the screen
+  queryClient.clear(); // don't show the previous user's data
   useSession.setState({ token, user, expired: false });
 }
 
@@ -44,13 +40,12 @@ export function signOut(expired = false): void {
   useSession.setState({ token: null, user: null, expired });
 }
 
-/** A request of the signed-in user. When the token has run out, the login page opens. */
 export async function authorizedRequest<T>(path: string): Promise<T> {
   const { token } = useSession.getState();
   try {
     return await request<T>(path, { token: token ?? undefined });
   } catch (error) {
-    // The user could have signed in again while this request was on its way.
+    // they could have signed in again while we were waiting
     const isCurrent = useSession.getState().token === token;
     if (error instanceof ApiError && error.status === 401 && isCurrent) signOut(true);
     throw error;

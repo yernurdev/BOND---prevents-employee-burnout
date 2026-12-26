@@ -1,6 +1,6 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
 
-/** status 0 means that the server did not answer. code is the "error" field of the backend. */
+// status 0 = the server did not answer
 export class ApiError extends Error {
   constructor(
     readonly status: number,

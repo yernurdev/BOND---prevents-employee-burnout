@@ -1,8 +1,4 @@
-"""Counts changes of the active window (FR-05).
-
-Only a number that the operating system gives to a window is compared. It stays in memory until
-the next change. Titles and app names are never read (NFR-02).
-"""
+# we only compare window ids, never titles or app names (NFR-02)
 
 import sys
 import time
@@ -14,8 +10,6 @@ ActiveWindow = Callable[[], int | None]
 
 
 class SwitchCounter:
-    """Call poll() about once a second. A window that was in front for less time can be missed."""
-
     def __init__(
         self,
         emit: Emit,
@@ -29,7 +23,7 @@ class SwitchCounter:
 
     def poll(self) -> None:
         current = self._active_window()
-        if current is None:  # locked screen, or no window at all
+        if current is None:  # locked screen
             return
         if self._last is not None and current != self._last:
             self._emit(WindowSwitch(self._clock()))
@@ -37,7 +31,6 @@ class SwitchCounter:
 
 
 def find_active_window() -> ActiveWindow | None:
-    """The function for this operating system. None where switches cannot be counted."""
     if sys.platform == "win32":
         return _windows()
     if sys.platform == "darwin":
@@ -50,7 +43,7 @@ def _windows() -> ActiveWindow:
 
     user32 = ctypes.WinDLL("user32")
     user32.GetForegroundWindow.restype = ctypes.c_void_p
-    return user32.GetForegroundWindow  # c_void_p turns 0 into None
+    return user32.GetForegroundWindow  # 0 becomes None
 
 
 def _macos() -> ActiveWindow:
@@ -60,11 +53,11 @@ def _macos() -> ActiveWindow:
     options = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
 
     def active_window() -> int | None:
-        # The pool frees the list at once: the agent has no Cocoa event loop that would do it.
+        # no Cocoa loop here, so we free the list ourselves
         with objc.autorelease_pool():
             windows = Quartz.CGWindowListCopyWindowInfo(options, Quartz.kCGNullWindowID) or ()
-            for window in windows:  # from front to back
-                # Layer 0 are normal windows. The menu bar, the Dock and notifications are above.
+            for window in windows:
+                # layer 0 = normal windows, not the menu bar or Dock
                 if window[Quartz.kCGWindowLayer] == 0:
                     return int(window[Quartz.kCGWindowNumber])
         return None

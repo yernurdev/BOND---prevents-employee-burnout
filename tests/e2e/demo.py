@@ -1,11 +1,4 @@
-"""Test days go through the whole system: agent -> backend -> summary for the dashboard.
-
-Generated key and mouse events are given to the real code of the agent, which builds the windows,
-saves the batches and sends them. Then the numbers of the backend are compared with the generated
-day. No real input is recorded and the agent of this computer is not touched.
-
-Run: make demo
-"""
+"""Sends fake work days through the real agent code and checks the backend. Run: make demo"""
 
 import argparse
 import random
@@ -24,15 +17,13 @@ from bond_agent.events import InputEvent, KeyClass, KeyStroke, MouseAction, Mous
 from bond_agent.sender import Sender
 from bond_agent.store import Store
 
-# The test account of src/backend/README.md
 EMAIL, PASSWORD = "employee@bond.test", "bond-test"
 
-# Minutes of work and break in turn
+# work, break, work... in minutes
 PLAN = (50, 10, 95, 45, 60, 15, 40)
 
 
 def session_times(start: float, end: float) -> list[tuple[float, float]]:
-    """The sessions of PLAN from start on, cut at end."""
     times, at = [], start
     for i, minutes in enumerate(PLAN):
         until = min(at + minutes * 60, end)
@@ -43,7 +34,6 @@ def session_times(start: float, end: float) -> list[tuple[float, float]]:
 
 
 def work(rng: random.Random, start: float, end: float) -> Iterator[InputEvent]:
-    """Bursts of typing and mouse movement with short pauses, as in office work."""
     at = start
     while at < end - 30:
         for _ in range(rng.randint(10, 60)):
@@ -67,7 +57,7 @@ def midnight(day: date) -> float:
 
 
 def day_times(day: date, now: float) -> tuple[float, float]:
-    """Earlier days start at 09:00. Today ends now, so it is never in the future."""
+    # today ends now, so nothing is in the future
     if day < date.fromtimestamp(now):
         start = midnight(day) + 9 * 3600
         return start, start + sum(PLAN) * 60
