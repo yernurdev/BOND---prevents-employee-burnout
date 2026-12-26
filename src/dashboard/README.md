@@ -30,6 +30,19 @@ The test accounts are in [src/backend/README.md](../backend/README.md#database).
 
 Hiding a page from a role is only for convenience. The backend checks every request.
 
+## My day
+
+The page asks `GET /me/summary` for the local day once a minute, so a new batch is visible within 60 seconds (NFR-08).
+
+| The page says              | When                                                                      |
+| :------------------------- | :------------------------------------------------------------------------ |
+| No data                    | The server has nothing for this day                                       |
+| Not enough data            | Less than one hour of usable windows (FR-10)                              |
+| Calibrating, _n_ of 5 days | The baseline is not ready (FR-11). The numbers are shown, but no level    |
+| Usual rhythm known         | The baseline is ready. The level itself comes with the ML Service (FR-13) |
+
+If the server stops answering, the last numbers stay on the screen with a note. A test checks that the interface has no medical words (NFR-18).
+
 ## Checks
 
 ```bash

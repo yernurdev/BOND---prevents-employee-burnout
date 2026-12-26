@@ -5,7 +5,7 @@ import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TeamPage } from './pages/TeamPage';
-import { TodayPage } from './pages/TodayPage';
+import { TodayPage } from './today/TodayPage';
 
 export function App() {
   return (
