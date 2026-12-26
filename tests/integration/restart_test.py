@@ -142,12 +142,12 @@ def check(accepted: set[str], when: str) -> None:
 def main() -> None:
     compose("down", "-v")  # left from an interrupted run
     try:
-        compose("up", "-d", "--build", "--wait")
+        compose("up", "-d", "--build", "--wait", "backend")
         _, login = post("/auth/login", {"email": "employee@bond.test", "password": "bond-test"})
         token = login["access_token"]
 
         accepted, unanswered = send_until_killed(token)
-        compose("up", "-d", "--wait")
+        compose("up", "-d", "--wait", "backend")
         check(accepted, "after a crash")
 
         # The agent sends the batches without an answer again. Some of them can be stored already.
@@ -163,7 +163,7 @@ def main() -> None:
         )
 
         compose("down")  # removes the containers, keeps the volume
-        compose("up", "-d", "--wait")
+        compose("up", "-d", "--wait", "backend")
         check(accepted, "after down and up")
     finally:
         compose("down", "-v", "--rmi", "local")

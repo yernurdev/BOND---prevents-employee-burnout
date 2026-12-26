@@ -6,10 +6,11 @@ Architecture: [section 3.3](../../docs/architecture.md#33-web-dashboard-react--t
 
 ## Run
 
-Needs Node.js 20.19+. The backend must run ([README](../../README.md#first-start)).
+`make up` starts the built dashboard together with the backend at http://localhost:5173 ([README](../../README.md#first-start)). To change the code, stop that container and run the development server (Node.js 20.19+):
 
 ```bash
 make setup                       # from the repository root
+docker compose stop dashboard
 cd src/dashboard && npm run dev  # http://localhost:5173
 ```
 

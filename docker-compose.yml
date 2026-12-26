@@ -1,4 +1,4 @@
-# MVP services: PostgreSQL and one Go backend, without NATS (docs/adr/ADR-004-one-go-service.md).
+# MVP services: PostgreSQL, one Go backend and the dashboard, without NATS (docs/adr/ADR-004-one-go-service.md).
 # Before the first start: cp config/.env.example .env
 name: bond
 
@@ -43,6 +43,24 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./src/dashboard
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+    ports:
+      # The backend allows this origin: with another port also change CORS_ALLOWED_ORIGINS.
+      - "127.0.0.1:${DASHBOARD_PORT:-5173}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
       interval: 5s
       timeout: 3s
       retries: 10
