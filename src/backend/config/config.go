@@ -7,12 +7,17 @@ import (
 	"log/slog"
 	"os"
 	"strconv"
+	"strings"
+	"time"
 )
 
 type Config struct {
 	Port          int
 	LogLevel      slog.Level
 	SeedTestUsers bool
+	JWTSecret     string // empty: main creates a random one
+	AccessTTL     time.Duration
+	CORSOrigins   []string
 }
 
 // Load returns an error for a wrong value, so a typo stops the start instead of being ignored.
@@ -27,6 +32,18 @@ func Load() (Config, error) {
 	}
 	if c.SeedTestUsers, err = strconv.ParseBool(env("SEED_TEST_USERS", "false")); err != nil {
 		return c, fmt.Errorf("SEED_TEST_USERS must be true or false")
+	}
+	// HS256 needs a key of at least 32 bytes (RFC 7518, section 3.2).
+	if c.JWTSecret = os.Getenv("JWT_SECRET"); c.JWTSecret != "" && len(c.JWTSecret) < 32 {
+		return c, fmt.Errorf("JWT_SECRET must be empty or have at least 32 characters")
+	}
+	minutes, err := strconv.Atoi(env("JWT_ACCESS_TTL_MINUTES", "15"))
+	if err != nil || minutes < 1 || minutes > 15 {
+		return c, fmt.Errorf("JWT_ACCESS_TTL_MINUTES must be from 1 to 15 (NFR-12)")
+	}
+	c.AccessTTL = time.Duration(minutes) * time.Minute
+	for _, o := range strings.Split(env("CORS_ALLOWED_ORIGINS", "http://localhost:5173"), ",") {
+		c.CORSOrigins = append(c.CORSOrigins, strings.TrimSpace(o))
 	}
 	return c, nil
 }

@@ -7,23 +7,26 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/yernurdev/bond/src/backend/config"
 	"github.com/yernurdev/bond/src/backend/tasks"
 	"github.com/yernurdev/bond/src/backend/telemetry"
 )
 
 type Gateway struct {
+	cfg       config.Config
 	pool      *pgxpool.Pool
 	telemetry *telemetry.Service
 	tasks     *tasks.Service
 }
 
-func New(pool *pgxpool.Pool, tel *telemetry.Service, tsk *tasks.Service) *Gateway {
-	return &Gateway{pool: pool, telemetry: tel, tasks: tsk}
+func New(cfg config.Config, pool *pgxpool.Pool, tel *telemetry.Service, tsk *tasks.Service) *Gateway {
+	return &Gateway{cfg: cfg, pool: pool, telemetry: tel, tasks: tsk}
 }
 
 // Handler returns the routes of the service.
@@ -31,13 +34,17 @@ func (g *Gateway) Handler() http.Handler {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
-	r.Use(logRequests, gin.CustomRecoveryWithWriter(nil, recovered))
+	r.Use(logRequests, gin.CustomRecoveryWithWriter(nil, recovered), cors(g.cfg.CORSOrigins))
 	r.NoRoute(func(c *gin.Context) { fail(c, http.StatusNotFound, "not_found") })
 	r.NoMethod(func(c *gin.Context) { fail(c, http.StatusMethodNotAllowed, "method_not_allowed") })
 
 	r.GET("/healthz", g.health)
 
-	// The endpoints of docs/architecture.md, section 4, go under r.Group("/api/v1").
+	r.POST("/api/v1/auth/login", g.login)
+
+	// Every other endpoint of docs/architecture.md, section 4, goes here and needs a token (NFR-12).
+	api := r.Group("/api/v1", g.authenticate)
+	api.GET("/me", g.me)
 	return r
 }
 
@@ -50,6 +57,24 @@ func (g *Gateway) health(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+// cors lets the dashboard call the API from another origin. Tokens go in a header, so no cookies are allowed.
+func cors(origins []string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Vary", "Origin")
+		origin := c.GetHeader("Origin")
+		if !slices.Contains(origins, origin) {
+			return
+		}
+		c.Header("Access-Control-Allow-Origin", origin)
+		if c.Request.Method == http.MethodOptions {
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			c.Header("Access-Control-Max-Age", "600")
+			c.AbortWithStatus(http.StatusNoContent)
+		}
+	}
 }
 
 // fail answers with {"error": code}. All endpoints use it, so clients read one format.

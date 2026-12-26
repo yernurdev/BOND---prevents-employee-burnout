@@ -9,10 +9,19 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/yernurdev/bond/src/backend/config"
 )
+
+var testConfig = config.Config{
+	JWTSecret:   strings.Repeat("s", 32),
+	AccessTTL:   15 * time.Minute,
+	CORSOrigins: []string{"http://localhost:5173"},
+}
 
 func newHandler(t *testing.T, url string) http.Handler {
 	t.Helper()
@@ -21,7 +30,7 @@ func newHandler(t *testing.T, url string) http.Handler {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	return New(pool, nil, nil).Handler()
+	return New(testConfig, pool, nil, nil).Handler()
 }
 
 func check(t *testing.T, h http.Handler, method, path string, status int, body string) {
