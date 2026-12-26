@@ -173,7 +173,18 @@ docker compose up -d --build --wait   # or: make up
 curl http://localhost:8080/healthz    # {"status":"ok"}
 ```
 
-This starts PostgreSQL and the Go backend; the backend runs the database migrations and adds the test accounts ([src/backend/README.md](src/backend/README.md)). If port 5432 or 8080 is busy, change `POSTGRES_PORT` or `GATEWAY_PORT` in `.env`.
+The dashboard is at http://localhost:5173. This starts PostgreSQL, the Go backend and the dashboard; the backend runs the database migrations and adds the test accounts ([src/backend/README.md](src/backend/README.md)). If port 5432 is busy, change `POSTGRES_PORT` in `.env`. With another `GATEWAY_PORT` also change `VITE_API_BASE_URL` and `AGENT_GATEWAY_URL`; with another `DASHBOARD_PORT` also change `CORS_ALLOWED_ORIGINS`.
+
+### Demo
+
+```bash
+make setup PYTHON=python3.12   # once, any Python 3.11+
+make demo
+```
+
+`make demo` starts everything and sends four generated work days through the real code of the agent: events → 5-minute windows → local queue → backend. It checks the numbers of the backend and prints the account for the dashboard. Nothing is recorded from your keyboard or mouse. To start again from an empty database: `docker compose down -v`.
+
+To see your own data instead, run the agent: [src/agent/README.md](src/agent/README.md#run).
 
 ### Commands
 
@@ -181,6 +192,7 @@ This starts PostgreSQL and the Go backend; the backend runs the database migrati
 | :--- | :--- |
 | `make setup` | Installs Python and dashboard dependencies (Python packages go to `.venv`) |
 | `make up` / `make down` | Starts / stops all services in Docker |
+| `make demo` | Starts everything and sends generated test days from the agent to the dashboard |
 | `make test` | Runs the tests of every module |
 | `make lint` | Runs the linters of every module |
 | `make proto` | Generates Go and Python code from `proto/` |

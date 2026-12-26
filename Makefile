@@ -19,7 +19,7 @@ PY_CONTRACT := $(wildcard tests/contract/python/requirements.txt)
 PROTO_FILES := $(wildcard proto/*.proto proto/*/*.proto proto/*/*/*.proto)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down test lint proto
+.PHONY: help setup up down demo test lint proto
 
 help: ## Show this list
 	@grep -E '^[a-z]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk -F ':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -37,6 +37,10 @@ up: ## Start all services in Docker
 down: ## Stop all services
 	@test -f $(COMPOSE_FILE) || { echo "$(COMPOSE_FILE) not found"; exit 1; }
 	docker compose -f $(COMPOSE_FILE) down
+
+demo: up ## Start everything and send generated test days through the agent
+	@test -x "$(PY)" || { echo "run make setup first"; exit 1; }
+	"$(PY)" tests/e2e/demo.py
 
 test: ## Run the tests of every module
 	@set -e; for m in $(GO_MODULES); do echo "== $$m"; (cd $$m && go test ./...); done
