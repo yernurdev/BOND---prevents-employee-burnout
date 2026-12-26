@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bond.local/schemas/batch.v1.schema.json",
+  "title": "BOND agent batch, version 1",
+  "$comment": "Patterns use only syntax shared by Go (RE2) and Python (re): [0-9] instead of \\d, no lookarounds. Python's $ also matches before a trailing newline, so fixed-length strings have maxLength and pseudo_user_id forbids \\n.",
+  "description": "What the desktop agent sends to POST /api/v1/batches. Only aggregated 5-minute features. Every object forbids unknown fields, so typed text, key codes, raw events, process names, window titles and URLs have no place to go (FR-01, FR-06, FR-09, NFR-01, NFR-02, NFR-03). Changing a field means a new schema_version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["batch_id", "pseudo_user_id", "schema_version", "windows", "day"],
+  "properties": {
+    "batch_id": {
+      "description": "Unique batch ID (UUID, lower case). The server drops a batch whose ID it has already seen (NFR-10).",
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "pseudo_user_id": {
+      "description": "Pseudonymous user ID; never a name or e-mail (NFR-04).",
+      "type": "string",
+      "pattern": "^u_[0-9a-f]{8,64}$",
+      "not": { "pattern": "\\n" }
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "windows": {
+      "description": "5-minute feature windows of one day (at most 288 = 24 h).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 288,
+      "items": { "$ref": "#/$defs/window" }
+    },
+    "day": { "$ref": "#/$defs/day" }
+  },
+  "$defs": {
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "active_seconds",
+        "insufficient",
+        "outside_working_hours",
+        "keys_per_min",
+        "dwell_ms",
+        "flight_ms",
+        "correction_rate",
+        "mouse_events_per_min",
+        "mouse_speed_px_s",
+        "mouse_direction_changes",
+        "window_switches",
+        "category_minutes"
+      ],
+      "properties": {
+        "start": {
+          "description": "Window start in UTC, on a 5-minute boundary, e.g. 2026-10-23T10:05:00Z.",
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][05]:00Z$"
+        },
+        "active_seconds": {
+          "description": "Seconds with input in this window (FR-02).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "insufficient": {
+          "description": "True when active_seconds < 30; such windows are not scored (FR-10).",
+          "type": "boolean"
+        },
+        "outside_working_hours": {
+          "description": "True outside the user's working hours. Then only active time is sent (FR-08, FR-44).",
+          "type": "boolean"
+        },
+        "keys_per_min": {
+          "description": "Keystrokes per minute (FR-02). null when typing is turned off (FR-39) or outside working hours (FR-44).",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "dwell_ms": {
+          "description": "Key hold time: mean and variance (FR-03).",
+          "$ref": "#/$defs/meanVarOrNull"
+        },
+        "flight_ms": {
+          "description": "Time between keys: mean and variance (FR-03).",
+          "$ref": "#/$defs/meanVarOrNull"
+        },
+        "correction_rate": {
+          "description": "Share of correction keys (Backspace, Delete) among all keys (FR-01, FR-03).",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mouse_events_per_min": {
+          "description": "Mouse events per minute (FR-02). null when mouse is turned off or outside working hours.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "mouse_speed_px_s": {
+          "description": "Mean mouse speed in pixels per second (FR-04).",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "mouse_direction_changes": {
+          "description": "Number of mouse direction changes (FR-04).",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "window_switches": {
+          "description": "Switches between active windows (FR-05). null when app switching is turned off or outside working hours.",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "category_minutes": {
+          "description": "Minutes per application category (FR-06). Only the six fixed category names are allowed as keys, so no process name or title can be sent.",
+          "type": ["object", "null"],
+          "propertyNames": {
+            "enum": ["Development", "Communication", "Documents", "Browser", "Meetings", "Other"]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          }
+        }
+      },
+      "allOf": [
+        {
+          "description": "FR-10: insufficient is true exactly when active_seconds < 30.",
+          "if": { "properties": { "active_seconds": { "maximum": 29 } } },
+          "then": { "properties": { "insufficient": { "const": true } } },
+          "else": { "properties": { "insufficient": { "const": false } } }
+        },
+        {
+          "description": "FR-44: outside working hours no typing, mouse or app data is sent.",
+          "if": { "properties": { "outside_working_hours": { "const": true } } },
+          "then": {
+            "properties": {
+              "keys_per_min": { "type": "null" },
+              "dwell_ms": { "type": "null" },
+              "flight_ms": { "type": "null" },
+              "correction_rate": { "type": "null" },
+              "mouse_events_per_min": { "type": "null" },
+              "mouse_speed_px_s": { "type": "null" },
+              "mouse_direction_changes": { "type": "null" },
+              "window_switches": { "type": "null" },
+              "category_minutes": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "meanVarOrNull": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["mean", "var"],
+      "properties": {
+        "mean": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "var": { "type": "number", "minimum": 0, "maximum": 100000000 }
+      }
+    },
+    "day": {
+      "description": "Summary of the day so far (FR-07, FR-08).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "session_lengths_min", "break_lengths_min", "after_hours_min"],
+      "properties": {
+        "date": {
+          "description": "The user's local date the windows belong to.",
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "session_lengths_min": {
+          "description": "Length of each work session, in minutes (FR-07).",
+          "type": "array",
+          "maxItems": 288,
+          "items": { "type": "integer", "minimum": 1, "maximum": 1440 }
+        },
+        "break_lengths_min": {
+          "description": "Length of each break of at least 5 minutes without input (FR-07).",
+          "type": "array",
+          "maxItems": 288,
+          "items": { "type": "integer", "minimum": 5, "maximum": 1440 }
+        },
+        "after_hours_min": {
+          "description": "Active minutes outside working hours today (FR-08).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        }
+      }
+    }
+  }
+}
