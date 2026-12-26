@@ -11,16 +11,28 @@ From the repository root:
 ```bash
 make setup PYTHON=python3.12      # any Python 3.11+
 cp config/.env.example .env
-cd src/agent && ../../.venv/bin/python -m bond_agent
+cd src/agent
+../../.venv/bin/python -m bond_agent consent   # read what is collected and agree
+../../.venv/bin/python -m bond_agent           # collect and send until Ctrl+C
 ```
 
-On Windows the interpreter is `..\..\.venv\Scripts\python`. Stop the agent with Ctrl+C.
+The backend must run ([README](../../README.md#first-start)). The agent asks for the e-mail and password of the account; the test accounts are in [src/backend/README.md](../backend/README.md#database). A window is sent when it closes, every 5 minutes, and when the agent stops.
+
+On Windows the interpreter is `..\..\.venv\Scripts\python`.
+
+## Consent
+
+Before consent the agent does not listen to the keyboard or mouse, does not connect to the server and creates no batch (FR-31). `bond-agent consent` shows what is collected and who can see it; only the answer `yes` counts. The text and its version are in [`bond_agent/consent.py`](bond_agent/consent.py): with a new version everybody is asked again.
+
+`bond-agent consent --withdraw` works while the agent runs. Capture stops within about a second, the open window is dropped and unsent batches are deleted (FR-34). Data that is already on the server stays there until deletion is ready (FR-33).
+
+If another account signs in on the same computer, the consent of the first person is removed and the agent asks for a new one.
 
 ## Keyboard and mouse capture
 
 A key is stored only as its press time, release time and class: `correction` (Backspace, Delete) or `other`. The event has no field for a character or a key code (FR-01). While a key is held down, its code stays in memory to find the matching release, then it is dropped. For the mouse, moves (at most 100 per second), clicks and scrolls are recorded.
 
-Raw events are never written to disk. The agent does not start capture by itself until the consent check (BURN-34) is ready. To see that capture works on your computer, listen for 10 seconds and print the event counts and features:
+Raw events are never written to disk. To see that capture works on your computer, listen for 10 seconds and print the event counts and features:
 
 ```bash
 ../../.venv/bin/python -m bond_agent check-input --seconds 10

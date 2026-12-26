@@ -56,6 +56,11 @@ class Store:
         with self._lock, self._db:
             self._db.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (name, value))
 
+    def clear(self) -> None:
+        with self._lock, self._db:
+            for table in ("settings", "batches", "active_windows"):
+                self._db.execute(f"DELETE FROM {table}")
+
     def active_windows(self, user_id: str, since: float, until: float) -> list[int]:
         """Start times from since (included) to until (not included), in order."""
         with self._lock:

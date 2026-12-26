@@ -1,0 +1,179 @@
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from bond_agent import agent, consent
+from bond_agent.client import Answer, Unavailable
+from bond_agent.events import KeyClass, KeyStroke
+from bond_agent.store import Store
+
+USER = "u_8f3a2b1c9d0e"
+
+
+class FakeClient:
+    def __init__(self, user_id=USER, online=True):
+        self.user_id = user_id
+        self.online = online
+        self.calls = 0
+        self.batches = []
+
+    def sign_in(self):
+        self.calls += 1
+        if not self.online:
+            raise Unavailable("ConnectError")
+        return self.user_id
+
+    def send(self, batch):
+        if not self.online:
+            raise Unavailable("ConnectError")
+        self.batches.append(batch)
+        return Answer.STORED
+
+
+class FakeCapture:
+    """Emits one key when it starts and then calls the given function."""
+
+    def __init__(self, emit, then):
+        self.emit, self.then = emit, then
+        self.running = False
+        self.was_started = False
+
+    def start(self):
+        self.running = self.was_started = True
+        now = time.time()
+        self.emit(KeyStroke(now, now, KeyClass.OTHER))
+        self.then()
+
+    def stop(self):
+        self.running = False
+
+
+def run(store, client, then=None):
+    stop = threading.Event()
+    captures = []
+
+    def make_capture(emit):
+        captures.append(FakeCapture(emit, then or stop.set))
+        return captures[0]
+
+    agent.run(store, client, stop, make_capture)
+    return captures[0]
+
+
+def test_nothing_happens_before_consent(store):
+    client = FakeClient()
+    with pytest.raises(agent.AgentError, match="consent"):
+        agent.run(store, client, threading.Event(), lambda emit: pytest.fail("capture"))
+    assert client.calls == 0
+    assert store.count_batches() == 0
+
+
+def test_collects_and_sends_after_consent(store, schema):
+    consent.give(store)
+    client = FakeClient()
+    capture = run(store, client)
+    assert capture.was_started and not capture.running
+    assert len(client.batches) == 1
+    schema.validate(client.batches[0])
+
+
+def test_withdrawal_stops_capture_and_drops_the_open_window(store):
+    consent.give(store)
+    client = FakeClient()
+    started = time.monotonic()
+    capture = run(store, client, then=lambda: consent.withdraw(store))
+    assert time.monotonic() - started < 5  # FR-34
+    assert not capture.running
+    assert client.batches == []
+    assert store.count_batches() == 0
+
+
+def test_a_new_consent_text_asks_again(store, monkeypatch):
+    consent.give(store)
+    monkeypatch.setattr(consent, "VERSION", consent.VERSION + 1)
+    assert not consent.is_given(store)
+
+
+def test_offline_start_uses_the_last_account(store):
+    consent.give(store)
+    run(store, FakeClient())
+    run_later = FakeClient(online=False)
+    store.add_batch({"batch_id": "x", "pseudo_user_id": USER}, [], time.time())
+    run(store, run_later)
+    assert store.count_batches() >= 1
+
+
+def test_first_start_needs_the_server(store):
+    consent.give(store)
+    with pytest.raises(agent.AgentError, match="first start"):
+        run(store, FakeClient(online=False))
+
+
+def test_another_account_needs_its_own_consent(store):
+    consent.give(store)
+    run(store, FakeClient())
+    other = FakeClient(user_id="u_4d7e1f60a2b8")
+    with pytest.raises(agent.AgentError, match="own consent"):
+        run(store, other)
+    assert not consent.is_given(store)
+    consent.give(store)
+    run(store, other)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="needs live capture and SIGTERM")
+def test_the_process_starts_and_stops_on_sigterm(tmp_path):
+    class Gateway(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802 (name from http.server)
+            self.answer({"access_token": "t"})
+
+        def do_GET(self):  # noqa: N802
+            self.answer({"user_id": USER})
+
+        def answer(self, body):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self.send_response(202 if self.path.endswith("batches") else 200)
+            self.end_headers()
+            self.wfile.write(json.dumps(body).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Gateway)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    store = Store(tmp_path / "agent.db")
+    consent.give(store)
+    store.close()
+    process = subprocess.Popen(
+        [sys.executable, "-m", "bond_agent"],
+        cwd=tmp_path,
+        env=os.environ
+        | {
+            "AGENT_GATEWAY_URL": f"http://127.0.0.1:{server.server_port}",
+            "AGENT_DATA_DIR": str(tmp_path),
+            "AGENT_EMAIL": "a@bond.test",
+            "AGENT_PASSWORD": "secret-123",
+            "LOG_LEVEL": "info",
+        },
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        lines = []
+        while "started" not in (lines or [""])[-1]:
+            lines.append(process.stderr.readline())
+            assert lines[-1], "".join(lines)
+        process.send_signal(signal.SIGTERM)
+        _, rest = process.communicate(timeout=10)
+    finally:
+        process.kill()
+        server.shutdown()
+    assert process.returncode == 0
+    assert "agent stopped" in rest
+    assert "secret-123" not in "".join(lines) + rest

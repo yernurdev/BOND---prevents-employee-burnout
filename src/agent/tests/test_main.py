@@ -1,14 +1,7 @@
-import os
-import signal
-import subprocess
-import sys
-import threading
-
 import pytest
 
 from bond_agent import __version__
-from bond_agent.__main__ import main, run
-from bond_agent.settings import load_settings
+from bond_agent.__main__ import main
 
 
 @pytest.fixture(autouse=True)
@@ -16,10 +9,59 @@ def keep_logging(monkeypatch):
     monkeypatch.setattr("bond_agent.__main__.setup_logging", lambda level: None)
 
 
-def test_run_returns_when_stopped():
-    stop = threading.Event()
-    stop.set()
-    run(load_settings({}), stop)
+@pytest.fixture(autouse=True)
+def own_data_dir(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # away from the .env of the repository
+    monkeypatch.setenv("AGENT_DATA_DIR", str(tmp_path / "data"))
+    for name in ("AGENT_EMAIL", "AGENT_PASSWORD", "AGENT_BATCH_INTERVAL_SECONDS"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def answer(monkeypatch, text):
+    monkeypatch.setattr("builtins.input", lambda question: text)
+
+
+def test_agent_does_not_start_without_consent(monkeypatch, capsys):
+    monkeypatch.setattr("bond_agent.__main__.GatewayClient", lambda *_: pytest.fail("connected"))
+    assert main([]) == 2
+    assert "consent" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text", ["", "no", "y", "ok"])
+def test_only_yes_is_consent(monkeypatch, capsys, text):
+    answer(monkeypatch, text)
+    assert main(["consent"]) == 1
+    assert main([]) == 2
+
+
+def test_consent_text_then_yes_then_withdraw(monkeypatch, capsys):
+    answer(monkeypatch, " Yes ")
+    assert main(["consent"]) == 0
+    text = capsys.readouterr().out
+    for part in ("what you type", "Who can see it", "algorithm", "--withdraw"):
+        assert part in text
+    assert main(["consent"]) == 0
+    assert "already agreed" in capsys.readouterr().out
+    assert main(["consent", "--withdraw"]) == 0
+    assert main([]) == 2
+
+
+def test_no_terminal_to_ask_for_the_account(monkeypatch, capsys):
+    answer(monkeypatch, "yes")
+    main(["consent"])
+
+    def no_terminal(question):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", no_terminal)
+    assert main([]) == 2
+    assert "AGENT_EMAIL" in capsys.readouterr().err
+
+
+def test_window_length_that_the_server_does_not_accept(monkeypatch, capsys):
+    monkeypatch.setenv("AGENT_BATCH_INTERVAL_SECONDS", "600")
+    assert main([]) == 2
+    assert "must be 300" in capsys.readouterr().err
 
 
 def test_bad_setting_stops_start(monkeypatch, capsys):
@@ -61,22 +103,3 @@ def test_check_input_reports_a_bad_file(tmp_path, capsys):
 def test_check_input_reports_a_missing_file(tmp_path, capsys):
     assert main(["check-input", "--replay", str(tmp_path / "none.jsonl")]) == 2
     assert "cannot read" in capsys.readouterr().err
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM kills the process on Windows")
-def test_agent_starts_and_stops_on_sigterm(tmp_path):
-    agent = subprocess.Popen(
-        [sys.executable, "-m", "bond_agent"],
-        cwd=tmp_path,
-        env={**os.environ, "LOG_LEVEL": "info"},
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    try:
-        assert "started" in agent.stderr.readline()
-        agent.send_signal(signal.SIGTERM)
-        _, err = agent.communicate(timeout=10)
-    finally:
-        agent.kill()
-    assert agent.returncode == 0
-    assert "agent stopped" in err
