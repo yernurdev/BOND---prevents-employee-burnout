@@ -45,6 +45,7 @@ func (g *Gateway) Handler() http.Handler {
 	// Every other endpoint of docs/architecture.md, section 4, goes here and needs a token (NFR-12).
 	api := r.Group("/api/v1", g.authenticate)
 	api.GET("/me", g.me)
+	api.GET("/me/summary", g.summary)
 	api.POST("/batches", g.receiveBatch)
 	return r
 }

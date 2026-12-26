@@ -3,10 +3,10 @@ package dbtest
 
 import (
 	"context"
-	"fmt"
+	"crypto/rand"
 	"os"
+	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,7 +25,7 @@ func New(t *testing.T) *pgxpool.Pool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("bond_test_%d", time.Now().UnixNano())
+	name := "bond_test_" + strings.ToLower(rand.Text())
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
 	}
