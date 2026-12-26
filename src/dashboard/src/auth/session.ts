@@ -17,7 +17,7 @@ interface Session {
   expired: boolean;
 }
 
-// sessionStorage survives a reload but not closing the tab. No refresh token yet
+// the refresh token is an httpOnly cookie, so scripts never see it
 export const useSession = create<Session>()(
   persist((): Session => ({ token: null, user: null, expired: false }), {
     name: 'bond-session',
@@ -25,29 +25,79 @@ export const useSession = create<Session>()(
   }),
 );
 
+const SIGNED_OUT = 'bond-signed-out';
+
+// sign out in one tab = sign out in all of them
+window.addEventListener('storage', (event) => {
+  if (event.key === SIGNED_OUT) forget();
+});
+
 export async function signIn(email: string, password: string): Promise<void> {
   const { access_token: token } = await request<{ access_token: string }>('/auth/login', {
     method: 'POST',
-    body: { email, password },
+    body: { email, password, remember: true },
   });
+  await start(token);
+}
+
+async function start(token: string): Promise<void> {
   const user = await request<User>('/me', { token });
-  queryClient.clear(); // don't show the previous user's data
+  if (useSession.getState().user?.user_id !== user.user_id) queryClient.clear();
   useSession.setState({ token, user, expired: false });
 }
 
-export function signOut(expired = false): void {
+export function signOut(): void {
+  localStorage.setItem(SIGNED_OUT, String(Date.now()));
+  // without a connection the cookie stays, but there is nothing better to do
+  void request('/auth/logout', { method: 'POST' }).catch(() => undefined);
+  forget();
+}
+
+function forget(expired = false): void {
   queryClient.clear();
   useSession.setState({ token: null, user: null, expired });
 }
 
-export async function authorizedRequest<T>(path: string): Promise<T> {
-  const { token } = useSession.getState();
+let refreshing: Promise<string> | null = null;
+
+/** Many requests can fail at once, all of them wait for the same new token. */
+function newToken(): Promise<string> {
+  refreshing ??= request<{ access_token: string }>('/auth/refresh', { method: 'POST' })
+    .then((answer) => answer.access_token)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/** A new tab has no token yet, but the cookie may still be good. */
+export async function restoreSession(): Promise<void> {
+  if (useSession.getState().user) return;
   try {
-    return await request<T>(path, { token: token ?? undefined });
+    await start(await newToken());
+  } catch {
+    // not signed in
+  }
+}
+
+const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
+
+export async function authorizedRequest<T>(path: string, method = 'GET'): Promise<T> {
+  const { token, user } = useSession.getState();
+  try {
+    return await request<T>(path, { method, token: token ?? undefined });
   } catch (error) {
-    // they could have signed in again while we were waiting
-    const isCurrent = useSession.getState().token === token;
-    if (error instanceof ApiError && error.status === 401 && isCurrent) signOut(true);
+    if (!isUnauthorized(error)) throw error;
+  }
+  let fresh: string;
+  try {
+    fresh = await newToken();
+  } catch (error) {
+    if (isUnauthorized(error) && useSession.getState().token === token) forget(true);
     throw error;
   }
+  // signed out or changed the account while we were waiting
+  if (useSession.getState().user !== user) throw new ApiError(401, 'unauthorized');
+  useSession.setState({ token: fresh });
+  return request<T>(path, { method, token: fresh });
 }

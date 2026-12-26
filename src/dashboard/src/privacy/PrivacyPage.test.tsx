@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { makeDays, makeWindow } from '../test/days';
 import { openApp, resetSession, signInAs, stubApi } from '../test/app';
@@ -39,4 +39,26 @@ it('shows the last record', async () => {
   openApp('/privacy');
   fireEvent.click(await screen.findByRole('button', { name: 'Show record' }));
   expect(screen.getByText(/"active_seconds": 200/)).toBeVisible();
+});
+
+it('deletes everything only after a yes (FR-33)', async () => {
+  let days = makeDays();
+  const fetch = stubApi({
+    '/me/trend': () => [200, { days }],
+    '/me/windows': [200, { windows: [] }],
+    '/me/data': () => {
+      days = [];
+      return [200, {}];
+    },
+  });
+  const deleted = () => fetch.mock.calls.some(([, init]) => init.method === 'DELETE');
+  openApp('/privacy');
+  const button = await screen.findByRole('button', { name: 'Delete my data' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  const yes = await screen.findByRole('button', { name: 'Delete all' });
+  expect(deleted()).toBe(false);
+  fireEvent.click(yes);
+  expect(await screen.findByText('There is nothing to delete.')).toBeVisible();
+  expect(deleted()).toBe(true);
 });

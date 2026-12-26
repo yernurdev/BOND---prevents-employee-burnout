@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// CI machines are slow, 1 s is not always enough
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();

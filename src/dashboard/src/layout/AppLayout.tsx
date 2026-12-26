@@ -12,14 +12,14 @@ export function AppLayout() {
   return (
     <>
       <header className={styles.nav}>
-        <Link to="/today" className={styles.home}>
+        <Link to="/" className={styles.home}>
           <img src="/bond-logo.png" alt="BOND" />
         </Link>
         <nav className={styles.links}>
+          {TEAM_ROLES.includes(user.role) && <NavLink to="/team">Team</NavLink>}
           <NavLink to="/today">My day</NavLink>
           <NavLink to="/trend">Trend</NavLink>
           <NavLink to="/privacy">Your data</NavLink>
-          {TEAM_ROLES.includes(user.role) && <NavLink to="/team">Team</NavLink>}
         </nav>
         <Dropdown
           trigger={['click']}

@@ -24,7 +24,7 @@ On Windows the interpreter is `..\..\.venv\Scripts\python`.
 
 Before consent the agent does not listen to the keyboard or mouse, does not connect to the server and creates no batch (FR-31). `bond-agent consent` shows what is collected and who can see it; only the answer `yes` counts. The text and its version are in [`bond_agent/consent.py`](bond_agent/consent.py): with a new version everybody is asked again.
 
-`bond-agent consent --withdraw` works while the agent runs. Capture stops within about a second, the open window is dropped and unsent batches are deleted (FR-34). Data that is already on the server stays there until deletion is ready (FR-33).
+`bond-agent consent --withdraw` works while the agent runs. Capture stops within about a second, the open window is dropped and unsent batches are deleted (FR-34). Data that is already on the server stays there: delete it on the page **Your data** of the dashboard (FR-33).
 
 If another account signs in on the same computer, the consent of the first person is removed and the agent asks for a new one.
 

@@ -41,6 +41,8 @@ func (g *Gateway) Handler() http.Handler {
 	r.GET("/healthz", g.health)
 
 	r.POST("/api/v1/auth/login", g.login)
+	r.POST("/api/v1/auth/refresh", g.refresh)
+	r.POST("/api/v1/auth/logout", g.logout)
 
 	// Every other endpoint of docs/architecture.md, section 4, goes here and needs a token (NFR-12).
 	api := r.Group("/api/v1", g.authenticate)
@@ -48,6 +50,8 @@ func (g *Gateway) Handler() http.Handler {
 	api.GET("/me/summary", g.summary)
 	api.GET("/me/trend", g.trend)
 	api.GET("/me/windows", g.windows)
+	api.DELETE("/me/data", g.deleteData)
+	api.GET("/team/trend", g.requireRole("manager", "hr_admin"), g.teamTrend)
 	api.POST("/batches", g.receiveBatch)
 	return r
 }
@@ -63,7 +67,7 @@ func (g *Gateway) health(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
-// cors lets the dashboard call the API from another origin. Tokens go in a header, so no cookies are allowed.
+// cors lets the dashboard call the API from another origin. Only the refresh token is a cookie.
 func cors(origins []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Vary", "Origin")
@@ -72,6 +76,7 @@ func cors(origins []string) gin.HandlerFunc {
 			return
 		}
 		c.Header("Access-Control-Allow-Origin", origin)
+		c.Header("Access-Control-Allow-Credentials", "true")
 		if c.Request.Method == http.MethodOptions {
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
 			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")

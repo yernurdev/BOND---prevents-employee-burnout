@@ -42,7 +42,8 @@ it('says what changed most (FR-30)', async () => {
 it.each([
   ['BOND is learning your usual rhythm', [makeDay(1), makeDay(0)]],
   ['Not enough data yet today', [makeDay(0, {}, { enough_data: false })]],
-  ['Nothing recorded today yet', []],
+  ['Nothing recorded today yet', [makeDay(1)]],
+  ['Welcome to BOND', []],
 ])('says "%s"', async (title, days) => {
   open(days);
   expect(await screen.findByRole('heading', { name: title })).toBeVisible();

@@ -1,6 +1,6 @@
 import { Alert, Button, Segmented, Skeleton } from 'antd';
 import { useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -14,11 +14,13 @@ import {
 import { useDays } from '../data/api';
 import { addDays, dayTitle, duration, shortDate, toDay } from '../data/format';
 import { findSignal, SIGNALS } from '../data/signals';
+import { usePageTitle } from '../usePageTitle';
 import { niceTicks } from './ticks';
 import { changeOf, percent, usualRange } from '../data/usual';
 import styles from './TrendPage.module.css';
 
 export function TrendPage() {
+  usePageTitle('Trend');
   const today = toDay(new Date());
   const { data: days, isError, isPending, refetch } = useDays(today);
   const [params, setParams] = useSearchParams();
@@ -89,7 +91,15 @@ export function TrendPage() {
       )}
       {isPending && <Skeleton active />}
       {days && values.length === 0 && (
-        <p>There is no data for this signal in these {length} days. Try another one.</p>
+        <p>
+          {shown.length > 0 ? (
+            `There is no data for this signal in these ${length} days. Try another one.`
+          ) : (
+            <>
+              There is no data yet. <Link to="/today">See how to connect your computer</Link>
+            </>
+          )}
+        </p>
       )}
       {values.length > 0 && (
         <>

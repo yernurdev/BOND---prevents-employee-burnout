@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -65,23 +66,19 @@ def day_times(plan: list[int], day: date, now: float) -> tuple[float, float]:
     return max(midnight(day), end - sum(plan) * 60), end
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--url", default="http://localhost:8080/api/v1")
-    parser.add_argument("--dashboard", default="http://localhost:5173")
-    parser.add_argument("--earlier-days", type=int, default=28)
-    args = parser.parse_args()
-
-    client = GatewayClient(args.url, EMAIL, PASSWORD)
+def send_days(email: str, url: str, earlier_days: int) -> str:
+    """One person: events, windows, queue, backend. Returns what happened."""
+    client = GatewayClient(url, email, PASSWORD)
     user_id = client.sign_in()
     now = time.time()
     today = date.fromtimestamp(now)
-    days = [today - timedelta(days=n) for n in range(args.earlier_days, -1, -1)]
+    days = [today - timedelta(days=n) for n in range(earlier_days, -1, -1)]
     days = [day for day in days if day.weekday() < 5 or day == today]
     # a second run would mix two versions of the same day
-    days = [day for day in days if not get_summary(args.url, day)["enough_data"]]
+    summaries = Summaries(url, email)
+    days = [day for day in days if not summaries.get(day)["enough_data"]]
     if not days:
-        print("the test days are already there")
+        return f"{email}: the test days are already there"
     expected: dict[date, list[int]] = {}
 
     with tempfile.TemporaryDirectory() as folder:
@@ -90,7 +87,7 @@ def main() -> int:
             WINDOW_SECONDS, lambda window: save_window(store, user_id, window, now)
         )
         for day in days:
-            rng = random.Random(day.toordinal())
+            rng = random.Random(f"{email} {day}")
             plan = [max(5, m + 5 * rng.randint(-2, 2)) for m in PLAN]
             sessions = session_times(plan, *day_times(plan, day, now))
             # every day is a bit different, today is slower so there is something to see
@@ -104,29 +101,54 @@ def main() -> int:
         sent = Sender(store, client, user_id).send_all()
         store.close()
     if not sent:
-        return fail("the backend did not take all batches")
-    print(f"agent: {batches} batches sent for {len(days)} days")
+        raise DemoError(f"{email}: the backend did not take all batches")
 
     for day, sessions in expected.items():
-        summary = get_summary(args.url, day)
+        summary = summaries.get(day)
         if sessions and summary["updated_at"] is None:
-            return fail(f"{day}: the backend has no data")
+            raise DemoError(f"{email} {day}: the backend has no data")
         if day < today and summary["session_lengths_min"] != sessions:
-            return fail(f"{day}: sessions {summary['session_lengths_min']}, expected {sessions}")
-        print(f"backend: {day}: {summary['active_min']} active minutes, {len(sessions)} sessions")
-    print(f"\nOpen {args.dashboard} and sign in as {EMAIL} with the password {PASSWORD}")
+            got = summary["session_lengths_min"]
+            raise DemoError(f"{email} {day}: sessions {got}, expected {sessions}")
+    return f"{email}: {batches} batches for {len(days)} days, the numbers match"
+
+
+class DemoError(Exception):
+    pass
+
+
+class Summaries:
+    def __init__(self, url: str, email: str):
+        self._http = httpx.Client(base_url=url, timeout=10)
+        answer = self._http.post("/auth/login", json={"email": email, "password": PASSWORD})
+        token = answer.raise_for_status().json()["access_token"]
+        self._http.headers["Authorization"] = f"Bearer {token}"
+
+    def get(self, day: date) -> dict:
+        answer = self._http.get("/me/summary", params={"date": day.isoformat()})
+        return answer.raise_for_status().json()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--url", default="http://localhost:8080/api/v1")
+    parser.add_argument("--dashboard", default="http://localhost:5173")
+    parser.add_argument("--earlier-days", type=int, default=28)
+    args = parser.parse_args()
+
+    # the team needs less history than the main account
+    people = [(EMAIL, args.earlier_days)]
+    people += [(f"employee{n}@bond.test", min(args.earlier_days, 13)) for n in range(2, 7)]
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        jobs = [pool.submit(send_days, email, args.url, days) for email, days in people]
+        try:
+            for job in jobs:
+                print(job.result())
+        except DemoError as error:
+            return fail(str(error))
+    print(f"\nOpen {args.dashboard}, the password is {PASSWORD}")
+    print(f"  {EMAIL}: own days\n  manager@bond.test: the team")
     return 0
-
-
-def get_summary(url: str, day: date) -> dict:
-    login = httpx.post(f"{url}/auth/login", json={"email": EMAIL, "password": PASSWORD})
-    token = login.raise_for_status().json()["access_token"]
-    answer = httpx.get(
-        f"{url}/me/summary",
-        params={"date": day.isoformat()},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    return answer.raise_for_status().json()
 
 
 def fail(text: str) -> int:

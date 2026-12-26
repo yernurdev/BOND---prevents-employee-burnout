@@ -31,6 +31,7 @@ func (g *Gateway) login(c *gin.Context) {
 	var in struct {
 		Email    string `json:"email" binding:"required,email"`
 		Password string `json:"password" binding:"required"`
+		Remember bool   `json:"remember"` // the dashboard, the agent does not need it
 	}
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
 	if err := c.ShouldBindJSON(&in); err != nil {
@@ -54,6 +55,16 @@ func (g *Gateway) login(c *gin.Context) {
 		return
 	}
 
+	if in.Remember {
+		if err := g.startSession(ctx, c, userID); err != nil {
+			databaseError(c, err)
+			return
+		}
+	}
+	g.sendToken(c, userID, role)
+}
+
+func (g *Gateway) sendToken(c *gin.Context, userID, role string) {
 	token, err := g.newToken(userID, role, time.Now())
 	if err != nil {
 		slog.Error("sign token", "err", err)

@@ -182,7 +182,7 @@ make setup PYTHON=python3.12   # once, any Python 3.11+
 make demo
 ```
 
-`make demo` starts everything and sends about a month of generated work days through the real code of the agent: events → 5-minute windows → local queue → backend. It checks the numbers of the backend and prints the account for the dashboard. Days that are already in the database are skipped. Nothing is recorded from your keyboard or mouse. To start again from an empty database: `docker compose down -v`.
+`make demo` starts everything and sends generated work days of six people (about a month for the main account) through the real code of the agent: events → 5-minute windows → local queue → backend. It checks the numbers of the backend and prints the accounts for the dashboard. Days that are already in the database are skipped. Nothing is recorded from your keyboard or mouse. To start again from an empty database: `docker compose down -v`.
 
 To see your own data instead, run the agent: [src/agent/README.md](src/agent/README.md#run).
 

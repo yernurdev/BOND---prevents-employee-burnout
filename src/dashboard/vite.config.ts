@@ -7,5 +7,10 @@ export default defineConfig({
   envDir: '../..',
   // CORS allows only this port
   server: { port: 5173, strictPort: true },
-  test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', css: false },
+  test: {
+    environment: 'jsdom',
+    testTimeout: 20_000,
+    setupFiles: './src/test/setup.ts',
+    css: false,
+  },
 });

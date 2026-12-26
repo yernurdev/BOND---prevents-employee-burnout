@@ -17,6 +17,7 @@ it('sends the token and the body', async () => {
   expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/x$/), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer t' },
+    credentials: 'omit',
     body: '{"a":1}',
   });
 });

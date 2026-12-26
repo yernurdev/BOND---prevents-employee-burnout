@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { App as AntApp } from 'antd';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -12,7 +13,9 @@ export function openApp(path: string) {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <App />
+        <AntApp component={false}>
+          <App />
+        </AntApp>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -24,6 +27,8 @@ export function signInAs(role: Role) {
 }
 
 export function resetSession() {
+  // no server in between tests
+  vi.stubGlobal('fetch', () => Promise.resolve(Response.json({})));
   signOut();
 }
 

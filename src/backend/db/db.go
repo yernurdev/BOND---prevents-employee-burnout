@@ -45,7 +45,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	return len(results), err
 }
 
-// SeedTestUsers adds a test team with an employee and a manager. Existing accounts are not changed.
+// SeedTestUsers adds a test team: six employees (a team view needs five), a manager and HR. Existing accounts are not changed.
 func SeedTestUsers(ctx context.Context, pool *pgxpool.Pool) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(TestPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -59,7 +59,13 @@ func SeedTestUsers(ctx context.Context, pool *pgxpool.Pool) error {
 		// The employee has the pseudo_user_id of schemas/examples/batch, so the examples can be sent as is.
 		for _, u := range []struct{ email, role, pseudoID string }{
 			{"employee@bond.test", "employee", "u_8f3a2b1c9d0e"},
+			{"employee2@bond.test", "employee", "u_2c5b7a90d1e3"},
+			{"employee3@bond.test", "employee", "u_3e8d4f12b6a7"},
+			{"employee4@bond.test", "employee", "u_5a1c9e83f0d4"},
+			{"employee5@bond.test", "employee", "u_6b2f0d74e9c1"},
+			{"employee6@bond.test", "employee", "u_7d3a8c65b4f2"},
 			{"manager@bond.test", "manager", "u_4d7e1f60a2b8"},
+			{"hr@bond.test", "hr_admin", "u_9f6e2b41c8d0"},
 		} {
 			if _, err := tx.Exec(ctx, `INSERT INTO gateway.users (email, password_hash, role, pseudo_user_id, team_id)
 				SELECT $1, $2, $3, $4, id FROM gateway.teams WHERE name = 'Test team'
