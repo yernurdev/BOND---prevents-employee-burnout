@@ -94,7 +94,8 @@ func TestLoginBadRequest(t *testing.T) {
 
 // NFR-12: every endpoint needs a token. It reads the list of routes, so it also checks new ones.
 func TestEveryEndpointNeedsToken(t *testing.T) {
-	public := map[string]bool{"GET /healthz": true, "POST /api/v1/auth/login": true}
+	public := map[string]bool{"GET /healthz": true, "POST /api/v1/auth/login": true,
+		"POST /api/v1/devices/link": true, "POST /api/v1/devices/pair": true, "POST /api/v1/devices/token": true}
 	h := newHandler(t, noDB)
 	checked := 0
 	for _, r := range h.(*gin.Engine).Routes() {

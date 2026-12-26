@@ -243,6 +243,7 @@ def test_the_process_starts_and_stops_on_sigterm(tmp_path):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     store = Store(tmp_path / "agent.db")
     consent.give(store)
+    store.set("device_token", "secret-123")
     store.close()
     process = subprocess.Popen(
         [sys.executable, "-m", "bond_agent"],
@@ -251,8 +252,6 @@ def test_the_process_starts_and_stops_on_sigterm(tmp_path):
         | {
             "AGENT_GATEWAY_URL": f"http://127.0.0.1:{server.server_port}",
             "AGENT_DATA_DIR": str(tmp_path),
-            "AGENT_EMAIL": "a@bond.test",
-            "AGENT_PASSWORD": "secret-123",
             "LOG_LEVEL": "info",
         },
         stderr=subprocess.PIPE,

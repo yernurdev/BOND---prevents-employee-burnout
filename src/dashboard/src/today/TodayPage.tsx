@@ -109,10 +109,7 @@ function Headline({ days, day, isToday }: HeadlineProps) {
 
 function headline(days: Day[], day: Day | undefined, isToday: boolean): [string, string] {
   if (days.length === 0) {
-    return [
-      'Welcome to BOND',
-      'There is no data about you yet. Connect your computer to see your first day.',
-    ];
+    return ['Welcome to BOND', 'There is no data about you yet.'];
   }
   if (!day) {
     return isToday

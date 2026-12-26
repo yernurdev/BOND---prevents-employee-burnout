@@ -47,9 +47,9 @@ def server():
 
 
 def connect(handler, password="right"):
-    return GatewayClient(
-        "http://test/api/v1", "a@bond.test", password, transport=httpx.MockTransport(handler)
-    )
+    client = GatewayClient("http://test/api/v1", transport=httpx.MockTransport(handler))
+    client.use_password("a@bond.test", password)
+    return client
 
 
 def test_sign_in_returns_the_pseudonymous_id(server):

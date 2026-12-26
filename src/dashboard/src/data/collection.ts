@@ -13,11 +13,13 @@ const KEY = ['collection'];
 /** The agent needs a few seconds to notice the button. */
 export const isChanging = (c: Collection) => c.agent_online && c.agent_collecting === c.stopped;
 
-export function useCollection() {
+/** hurry: somebody waits for the computer right now */
+export function useCollection(hurry = false) {
   return useQuery({
     queryKey: KEY,
     queryFn: () => authorizedRequest<Collection>('/me/collection'),
-    refetchInterval: ({ state }) => (state.data && isChanging(state.data) ? 1000 : 10_000),
+    refetchInterval: ({ state }) =>
+      hurry || (state.data && isChanging(state.data)) ? 1000 : 10_000,
   });
 }
 

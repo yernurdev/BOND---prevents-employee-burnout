@@ -68,7 +68,8 @@ def day_times(plan: list[int], day: date, now: float) -> tuple[float, float]:
 
 def send_days(email: str, url: str, earlier_days: int) -> str:
     """One person: events, windows, queue, backend. Returns what happened."""
-    client = GatewayClient(url, email, PASSWORD)
+    client = GatewayClient(url)
+    client.use_password(email, PASSWORD)
     user_id = client.sign_in()
     now = time.time()
     today = date.fromtimestamp(now)

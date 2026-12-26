@@ -43,19 +43,25 @@ func (g *Gateway) Handler() http.Handler {
 	r.POST("/api/v1/auth/login", g.login)
 	r.POST("/api/v1/auth/refresh", g.refresh)
 	r.POST("/api/v1/auth/logout", g.logout)
+	r.POST("/api/v1/devices/link", g.newDeviceLink)
+	r.POST("/api/v1/devices/pair", g.pairDevice)
+	r.POST("/api/v1/devices/token", g.deviceToken)
 
 	// Every other endpoint of docs/architecture.md, section 4, goes here and needs a token (NFR-12).
 	api := r.Group("/api/v1", g.authenticate)
 	api.GET("/me", g.me)
-	api.GET("/me/summary", g.summary)
-	api.GET("/me/trend", g.trend)
-	api.GET("/me/windows", g.windows)
-	api.GET("/me/collection", g.getCollection)
-	api.PUT("/me/collection", g.setCollection)
 	api.POST("/me/agent", g.agentCheckIn)
-	api.DELETE("/me/data", g.deleteData)
-	api.GET("/team/trend", g.requireRole("manager", "hr_admin"), g.teamTrend)
 	api.POST("/batches", g.receiveBatch)
+
+	people := api.Group("", peopleOnly)
+	people.GET("/me/summary", g.summary)
+	people.GET("/me/trend", g.trend)
+	people.GET("/me/windows", g.windows)
+	people.GET("/me/collection", g.getCollection)
+	people.PUT("/me/collection", g.setCollection)
+	people.DELETE("/me/data", g.deleteData)
+	people.POST("/devices/approve", g.approveDevice)
+	people.GET("/team/trend", g.requireRole("manager", "hr_admin"), g.teamTrend)
 	return r
 }
 
@@ -104,8 +110,13 @@ func recovered(c *gin.Context, err any) {
 func logRequests(c *gin.Context) {
 	start := time.Now()
 	c.Next()
-	if c.FullPath() == "/healthz" || c.FullPath() == "/api/v1/me/agent" && c.Writer.Status() == http.StatusOK {
-		return // every few seconds; a failure is logged in health
+	switch c.FullPath() {
+	case "/healthz":
+		return // a failure is logged in health
+	case "/api/v1/me/agent", "/api/v1/devices/pair":
+		if c.Writer.Status() < 300 {
+			return // every few seconds
+		}
 	}
 	slog.Info("request", "method", c.Request.Method, "route", c.FullPath(),
 		"status", c.Writer.Status(), "ms", time.Since(start).Milliseconds())

@@ -1,4 +1,4 @@
-import { Button, Typography } from 'antd';
+import { Button } from 'antd';
 import { type Collection, isChanging, useCollection, useSetStopped } from '../data/collection';
 import styles from './PrivacyPage.module.css';
 
@@ -19,10 +19,7 @@ export function StopCollecting() {
           </Button>
           {!state.stopped && !state.agent_online && (
             <p className="muted">
-              To start it, run this in the folder src/agent:{' '}
-              <Typography.Text code copyable>
-                python -m bond_agent
-              </Typography.Text>
+              To start it, open <b>Start BOND</b> in the BOND folder on your computer.
             </p>
           )}
           {!state.stopped && (

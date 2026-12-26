@@ -45,11 +45,8 @@ def test_bad_value_names_the_setting(name, value):
 
 
 def test_data_dir_and_account(tmp_path):
-    settings = load_settings(
-        {"AGENT_DATA_DIR": str(tmp_path), "AGENT_EMAIL": "a@bond.test", "AGENT_PASSWORD": "secret"}
-    )
+    settings = load_settings({"AGENT_DATA_DIR": str(tmp_path)})
     assert settings.data_dir == tmp_path
-    assert (settings.email, settings.password) == ("a@bond.test", "secret")
     assert "secret" not in repr(settings)
 
 

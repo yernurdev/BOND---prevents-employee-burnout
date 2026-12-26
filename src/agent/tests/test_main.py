@@ -1,9 +1,8 @@
-import re
-
 import pytest
 
 from bond_agent import __version__, consent
 from bond_agent.__main__ import main
+from bond_agent.store import Store
 
 
 @pytest.fixture(autouse=True)
@@ -15,53 +14,24 @@ def keep_logging(monkeypatch):
 def own_data_dir(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # away from the .env of the repository
     monkeypatch.setenv("AGENT_DATA_DIR", str(tmp_path / "data"))
-    for name in ("AGENT_EMAIL", "AGENT_PASSWORD", "AGENT_BATCH_INTERVAL_SECONDS"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("AGENT_BATCH_INTERVAL_SECONDS", raising=False)
 
 
-def answer(monkeypatch, text):
-    monkeypatch.setattr("builtins.input", lambda question: text)
-
-
-def test_agent_does_not_start_without_consent(monkeypatch, capsys):
-    monkeypatch.setattr("bond_agent.__main__.GatewayClient", lambda *_: pytest.fail("connected"))
+def test_nothing_starts_when_the_server_is_away(monkeypatch, capsys):
+    monkeypatch.setenv("AGENT_GATEWAY_URL", "http://127.0.0.1:1")
+    monkeypatch.setattr("bond_agent.agent.run", lambda *_: pytest.fail("collecting"))
     assert main([]) == 2
-    assert "consent" in capsys.readouterr().err
+    assert "does not answer" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("text", ["", "no", "y", "ok"])
-def test_only_yes_is_consent(monkeypatch, capsys, text):
-    answer(monkeypatch, text)
-    assert main(["consent"]) == 1
-    assert main([]) == 2
-
-
-def test_consent_text_then_yes_then_withdraw(monkeypatch, capsys):
-    answer(monkeypatch, " Yes ")
-    assert main(["consent"]) == 0
-    text = capsys.readouterr().out
-    for part in ("active window", "what you type", "Who can see it", "algorithm", "--withdraw"):
-        assert part in text
-    assert main(["consent"]) == 0
-    assert "already agreed" in capsys.readouterr().out
-    assert main(["consent", "--withdraw"]) == 0
-    assert main([]) == 2
-
-
-def test_consent_text_has_no_medical_words():
-    assert not re.search("diagnos|burnout|depress|illness|symptom", consent.TEXT, re.IGNORECASE)
-
-
-def test_no_terminal_to_ask_for_the_account(monkeypatch, capsys):
-    answer(monkeypatch, "yes")
-    main(["consent"])
-
-    def no_terminal(question):
-        raise EOFError
-
-    monkeypatch.setattr("builtins.input", no_terminal)
-    assert main([]) == 2
-    assert "AGENT_EMAIL" in capsys.readouterr().err
+def test_withdraw_forgets_everything(tmp_path, capsys):
+    store = Store(tmp_path / "data" / "agent.db")
+    consent.give(store)
+    store.set("device_token", "t")
+    assert main(["withdraw"]) == 0
+    assert not consent.is_given(store)
+    assert store.get("device_token") is None
+    store.close()
 
 
 def test_window_length_that_the_server_does_not_accept(monkeypatch, capsys):

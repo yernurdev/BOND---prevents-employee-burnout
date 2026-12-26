@@ -6,29 +6,27 @@ Architecture: [section 3.1](../../docs/architecture.md#31-desktop-agent-python-p
 
 ## Run
 
-From the repository root:
+Once, from the repository root: `make setup PYTHON=python3.12` (any Python 3.11+) and `cp config/.env.example .env`. The backend must run ([README](../../README.md#first-start)).
 
-```bash
-make setup PYTHON=python3.12      # any Python 3.11+
-cp config/.env.example .env
-cd src/agent
-../../.venv/bin/python -m bond_agent consent   # read what is collected and agree
-../../.venv/bin/python -m bond_agent           # collect and send until Ctrl+C
-```
+Then double click `Start BOND.command` (macOS) or `Start BOND.bat` (Windows) in the repository root. The first time a page opens in the browser: sign in, read what is collected and press **Agree and start**. After that BOND starts collecting right away. A window is sent when it closes, every 5 minutes, and when the agent stops.
 
-The backend must run ([README](../../README.md#first-start)). The agent asks for the e-mail and password of the account; the test accounts are in [src/backend/README.md](../backend/README.md#database). A window is sent when it closes, every 5 minutes, and when the agent stops.
+The same from a terminal, in `src/agent`: `../../.venv/bin/python -m bond_agent`. On Windows the interpreter is `..\..\.venv\Scripts\python`.
 
-On Windows the interpreter is `..\..\.venv\Scripts\python`.
+## Consent and connection
 
-## Consent
+Before consent the agent does not listen to the keyboard or mouse and creates no batch (FR-31). There are no questions in the terminal ([`bond_agent/link.py`](bond_agent/link.py)):
 
-Before consent the agent does not listen to the keyboard or mouse, does not connect to the server and creates no batch (FR-31). `bond-agent consent` shows what is collected and who can see it; only the answer `yes` counts. The text and its version are in [`bond_agent/consent.py`](bond_agent/consent.py): with a new version everybody is asked again.
+1. The agent asks the server for a link and opens it. The link works for 10 minutes and only once.
+2. The page shows the consent text ([`ConsentText.tsx`](../dashboard/src/connect/ConsentText.tsx)). The button connects this computer to the account of the person who is signed in.
+3. The agent gets its own device token (FR-38). It never sees the password. With this token it can send data, but not read or delete anything.
 
-The button **Stop collecting** on the page **Your data** of the dashboard stops the agent without the terminal. The agent asks the server every 3 seconds; after a stop it no longer listens, drops the open window and deletes unsent batches (FR-34). **Start again** turns it back on, no restart needed. Without a connection the agent keeps the last known answer.
+The token is in the local store, which only the current user of the computer can read. The consent text has a version, the same number in `ConsentText.tsx` and [`consent.py`](bond_agent/consent.py): with a new version everybody is asked again.
 
-`bond-agent consent --withdraw` removes the consent itself and also works while the agent runs. Capture stops within about a second, the open window is dropped and unsent batches are deleted (FR-34). Data that is already on the server stays there: delete it on the page **Your data** of the dashboard (FR-33).
+The button **Stop collecting** on the page **Your data** of the dashboard stops the agent. The agent asks the server every 3 seconds; after a stop it no longer listens, drops the open window and deletes unsent batches (FR-34). **Start again** turns it back on, no restart needed. Without a connection the agent keeps the last known answer.
 
-If another account signs in on the same computer, the consent of the first person is removed and the agent asks for a new one.
+`python -m bond_agent withdraw` removes the consent and the connection from this computer and also works while the agent runs. Data that is already on the server stays there: delete it on the page **Your data** (FR-33).
+
+If another person connects the same computer, everything of the first one is deleted from it, also batches that were not sent.
 
 ## Keyboard and mouse capture
 
@@ -74,7 +72,7 @@ The limits are constants at the top of [`bond_agent/features.py`](bond_agent/fea
 | :--- | :--- |
 | 202 | Deletes its copy |
 | 400 | Deletes its copy and logs the batch ID: this batch would never be accepted |
-| 401 | Signs in again and repeats |
+| 401 | Gets a new access token and repeats |
 | Anything else, or no connection | Keeps the batch and tries again after 5 s, then 10 s, up to 5 minutes |
 
 A batch keeps its `batch_id` when it is sent again, so the server does not count it twice. Batches that could not be sent for 7 days are deleted (NFR-10).
@@ -88,7 +86,6 @@ The day summary in a batch is built from the active windows of the local day. A 
 | `AGENT_GATEWAY_URL` | `http://localhost:8080/api/v1` | Gateway API. Must be `https` outside localhost (NFR-11) |
 | `AGENT_BATCH_INTERVAL_SECONDS` | `300` | Window length. Must divide an hour |
 | `AGENT_DATA_DIR` | see below | Folder of the local store |
-| `AGENT_EMAIL`, `AGENT_PASSWORD` | empty | Only for test accounts |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warning` or `error` |
 
 Default folder of the local store: `~/Library/Application Support/BOND` on macOS, `%LOCALAPPDATA%\BOND` on Windows.

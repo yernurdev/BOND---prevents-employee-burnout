@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
 import { TEAM_ROLES } from './auth/roles';
+import { ConnectPage } from './connect/ConnectPage';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -25,6 +26,7 @@ export function App() {
           <Route path="/today" element={<TodayPage />} />
           <Route path="/trend" element={<TrendPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/connect" element={<ConnectPage />} />
           <Route element={<RequireAuth roles={TEAM_ROLES} />}>
             <Route path="/team" element={<TeamPage />} />
           </Route>
