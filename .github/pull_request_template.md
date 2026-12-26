@@ -1,9 +1,9 @@
 ## Module / Service
 - [ ] Desktop Agent (`src/agent`)
 - [ ] Frontend Dashboard (`src/dashboard`)
-- [ ] API Gateway (`src/backend/gateway`)
-- [ ] Telemetry Service (`src/backend/telemetry`)
-- [ ] Task Service (`src/backend/task`)
+- [ ] Backend: gateway (`src/backend/gateway`)
+- [ ] Backend: telemetry (`src/backend/telemetry`)
+- [ ] Backend: tasks (`src/backend/tasks`)
 - [ ] ML Service (`src/ml`)
 - [ ] Contracts (`proto`)
 - [ ] Docs / Diagrams / Config

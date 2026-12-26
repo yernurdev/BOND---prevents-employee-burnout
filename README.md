@@ -170,7 +170,7 @@ Owners and rules are in [src/README.md](src/README.md).
 ```bash
 cp config/.env.example .env
 docker compose up -d --build --wait   # or: make up
-curl http://localhost:8080/healthz    # ok
+curl http://localhost:8080/healthz    # {"status":"ok"}
 ```
 
 This starts PostgreSQL and the Go backend; the backend runs the database migrations and adds the test accounts ([src/backend/README.md](src/backend/README.md)). If port 5432 or 8080 is busy, change `POSTGRES_PORT` or `GATEWAY_PORT` in `.env`.

@@ -6,9 +6,7 @@ One folder per component from [`docs/architecture.md`](../docs/architecture.md).
 | :--- | :--- | :--- | :--- |
 | [`agent/`](agent/) | Desktop agent | Python 3.11+ | Yernur |
 | [`dashboard/`](dashboard/) | Web dashboard | TypeScript, React | Yernur |
-| [`backend/gateway/`](backend/gateway/) | API Gateway | Go | Baktiyar |
-| [`backend/telemetry/`](backend/telemetry/) | Telemetry Service | Go | Baktiyar |
-| [`backend/task/`](backend/task/) | Task Service | Go | Baktiyar |
+| [`backend/`](backend/) | Backend: one service with the packages `gateway`, `telemetry`, `tasks` | Go | Baktiyar |
 | [`ml/`](ml/) | ML Service | Python 3.11+ | Baktiyar |
 
 `core/` is empty: no component of the architecture uses it.

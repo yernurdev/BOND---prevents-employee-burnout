@@ -3,51 +3,97 @@ package main
 
 import (
 	"context"
-	"log"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/yernurdev/bond/src/backend/config"
 	"github.com/yernurdev/bond/src/backend/db"
+	"github.com/yernurdev/bond/src/backend/gateway"
+	"github.com/yernurdev/bond/src/backend/tasks"
+	"github.com/yernurdev/bond/src/backend/telemetry"
 )
 
 func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	if err := run(); err != nil {
+		slog.Error("backend stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
+
+	// docker compose stop sends SIGTERM.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	// With an empty string pgx reads PGHOST, PGUSER, PGPASSWORD etc. from the environment.
 	pool, err := pgxpool.New(ctx, "")
 	if err != nil {
-		log.Fatalf("db config: %v", err)
+		return fmt.Errorf("db config: %w", err)
 	}
+	defer pool.Close()
+	if err := prepareDB(ctx, pool, cfg.SeedTestUsers); err != nil {
+		return err
+	}
+
+	gw := gateway.New(pool, telemetry.New(pool), tasks.New(pool))
+	return serve(ctx, &http.Server{
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           gw.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       time.Minute,
+	})
+}
+
+func prepareDB(ctx context.Context, pool *pgxpool.Pool, seed bool) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	applied, err := db.Migrate(ctx, pool)
 	if err != nil {
-		log.Fatalf("migrate: %v", err)
+		return fmt.Errorf("migrate: %w", err)
 	}
-	log.Printf("migrations applied: %d", applied)
-	if os.Getenv("SEED_TEST_USERS") == "true" {
-		if err := db.SeedTestUsers(ctx, pool); err != nil {
-			log.Fatalf("seed test users: %v", err)
-		}
-		log.Print("test users are enabled")
+	slog.Info("database is ready", "migrations_applied", applied)
+	if !seed {
+		return nil
 	}
+	if err := db.SeedTestUsers(ctx, pool); err != nil {
+		return fmt.Errorf("seed test users: %w", err)
+	}
+	slog.Warn("test users with a public password are enabled")
+	return nil
+}
 
-	http.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		if err := pool.Ping(ctx); err != nil {
-			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("ok"))
-	})
+// serve runs until ctx is cancelled, then lets the current requests finish.
+func serve(ctx context.Context, srv *http.Server) error {
+	failed := make(chan error, 1)
+	go func() { failed <- srv.ListenAndServe() }()
+	slog.Info("listening", "addr", srv.Addr)
 
-	port := os.Getenv("GATEWAY_PORT")
-	if port == "" {
-		port = "8080"
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
 	}
-	log.Printf("listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	slog.Info("stopping")
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second) // Docker kills after 10
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	return nil
 }
