@@ -20,7 +20,7 @@ import httpx
 from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS, save_window
 from bond_agent.client import GatewayClient
-from bond_agent.events import InputEvent, KeyClass, KeyStroke, MouseAction, MouseEvent
+from bond_agent.events import InputEvent, KeyClass, KeyStroke, MouseAction, MouseEvent, WindowSwitch
 from bond_agent.sender import Sender
 from bond_agent.store import Store
 
@@ -58,6 +58,8 @@ def work(rng: random.Random, start: float, end: float) -> Iterator[InputEvent]:
             at += 0.03
         yield MouseEvent(at, MouseAction.CLICK, x, y)
         at += rng.uniform(1, 25)
+        if rng.random() < 0.7:
+            yield WindowSwitch(at)
 
 
 def midnight(day: date) -> float:

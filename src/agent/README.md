@@ -42,6 +42,10 @@ On macOS first allow your terminal in System Settings > Privacy & Security > Inp
 
 **Replay mode** reads events from a file, so tests always give the same result: `check-input --replay events.jsonl`. The format is described in [`bond_agent/replay.py`](bond_agent/replay.py).
 
+## Window switches
+
+Once a second [`bond_agent/switches.py`](bond_agent/switches.py) asks the system for the number of the active window (`GetForegroundWindow` on Windows, `CGWindowListCopyWindowInfo` on macOS) and compares it with the last one (FR-05). The number stays in memory. App names, titles and URLs are never read, and macOS needs no extra permission. A window that was in front for less than a second can be missed. On Linux the field is `null`.
+
 ## 5-minute features
 
 [`bond_agent/aggregator.py`](bond_agent/aggregator.py) collects events until the window is over, computes the features and drops the raw events (FR-09). Windows start on fixed UTC marks (10:00, 10:05, ...). A window without any input is skipped. Field names and units are the ones of the batch schema.
@@ -55,6 +59,7 @@ On macOS first allow your terminal in System Settings > Privacy & Security > Inp
 | `flight_ms` | From the release of a key to the press of the next: mean and variance. Overlapping keys count as 0, pauses over 2 s are not counted |
 | `correction_rate` | Share of Backspace and Delete among all keys |
 | `mouse_speed_px_s` | Distance divided by the time in motion. Gaps over 0.5 s and jumps of the cursor (over 50,000 px/s) are not motion |
+| `window_switches` | How often the active window changed |
 | `mouse_direction_changes` | Turns of more than 45°, measured on steps of at least 5 px |
 
 The limits are constants at the top of [`bond_agent/features.py`](bond_agent/features.py). They are our starting values, to be checked on pilot data.

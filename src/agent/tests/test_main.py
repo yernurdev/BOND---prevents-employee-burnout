@@ -1,6 +1,8 @@
+import re
+
 import pytest
 
-from bond_agent import __version__
+from bond_agent import __version__, consent
 from bond_agent.__main__ import main
 
 
@@ -38,12 +40,16 @@ def test_consent_text_then_yes_then_withdraw(monkeypatch, capsys):
     answer(monkeypatch, " Yes ")
     assert main(["consent"]) == 0
     text = capsys.readouterr().out
-    for part in ("what you type", "Who can see it", "algorithm", "--withdraw"):
+    for part in ("active window", "what you type", "Who can see it", "algorithm", "--withdraw"):
         assert part in text
     assert main(["consent"]) == 0
     assert "already agreed" in capsys.readouterr().out
     assert main(["consent", "--withdraw"]) == 0
     assert main([]) == 2
+
+
+def test_consent_text_has_no_medical_words():
+    assert not re.search("diagnos|burnout|depress|illness|symptom", consent.TEXT, re.IGNORECASE)
 
 
 def test_no_terminal_to_ask_for_the_account(monkeypatch, capsys):

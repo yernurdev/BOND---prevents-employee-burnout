@@ -15,6 +15,7 @@ from bond_agent.features import WindowFeatures
 from bond_agent.log import log
 from bond_agent.sender import Sender
 from bond_agent.store import Store
+from bond_agent.switches import ActiveWindow, SwitchCounter, find_active_window
 
 
 class AgentError(Exception):
@@ -50,6 +51,7 @@ def run(
     client: GatewayClient,
     stop: threading.Event,
     make_capture: Callable[[Emit], Capture] = InputCapture,
+    active_window: ActiveWindow | None = None,
 ) -> None:
     """Collect and send until stop is set or the consent is withdrawn."""
     if not consent.is_given(store):
@@ -62,7 +64,11 @@ def run(
         if consent.is_given(store) and save_window(store, user_id, window, time.time()):
             sender.wake()
 
-    aggregator = WindowAggregator(WINDOW_SECONDS, on_window)
+    active_window = active_window or find_active_window()
+    aggregator = WindowAggregator(
+        WINDOW_SECONDS, on_window, count_switches=active_window is not None
+    )
+    switches = SwitchCounter(aggregator.add, active_window) if active_window else None
     capture = make_capture(aggregator.add)
     sender.start()
     capture.start()
@@ -72,6 +78,8 @@ def run(
             if not consent.is_given(store):
                 log.info("consent is withdrawn")
                 break
+            if switches:
+                switches.poll()
             aggregator.tick(time.time())
     finally:
         capture.stop()

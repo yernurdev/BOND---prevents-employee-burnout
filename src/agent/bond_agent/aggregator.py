@@ -3,7 +3,7 @@
 import threading
 from collections.abc import Callable
 
-from bond_agent.events import InputEvent
+from bond_agent.events import InputEvent, WindowSwitch
 from bond_agent.features import WindowFeatures, compute_features
 
 
@@ -14,9 +14,15 @@ class WindowAggregator:
     skipped. add() is called from the listener threads, tick() from the main thread.
     """
 
-    def __init__(self, window_seconds: int, on_window: Callable[[WindowFeatures], None]):
+    def __init__(
+        self,
+        window_seconds: int,
+        on_window: Callable[[WindowFeatures], None],
+        count_switches: bool = True,
+    ):
         self._window_seconds = window_seconds
         self._on_window = on_window
+        self._count_switches = count_switches
         self._lock = threading.Lock()
         self._start: float | None = None
         self._closed_until = 0.0
@@ -53,6 +59,9 @@ class WindowAggregator:
         return closed
 
     def _finish(self, closed: tuple[float, list[InputEvent]] | None) -> None:
-        if closed:
-            start, events = closed
-            self._on_window(compute_features(events, start, self._window_seconds))
+        if closed is None:
+            return
+        start, events = closed
+        if all(isinstance(event, WindowSwitch) for event in events):
+            return  # nobody used the keyboard or mouse
+        self._on_window(compute_features(events, start, self._window_seconds, self._count_switches))

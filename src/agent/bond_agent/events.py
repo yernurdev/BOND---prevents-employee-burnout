@@ -42,5 +42,12 @@ class MouseEvent:
     y: float
 
 
-InputEvent = KeyStroke | MouseEvent
+@dataclass(frozen=True, slots=True)
+class WindowSwitch:
+    """Another window became active. There is no field that says which one (FR-05)."""
+
+    at: float
+
+
+InputEvent = KeyStroke | MouseEvent | WindowSwitch
 Emit = Callable[[InputEvent], None]

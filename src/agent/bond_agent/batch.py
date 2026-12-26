@@ -39,8 +39,7 @@ def build_batch(user_id: str, window: WindowFeatures, starts: Sequence[int]) -> 
             | {
                 # Working hours are not in the settings yet (FR-08, FR-44).
                 "outside_working_hours": False,
-                # null: the signal is not collected (FR-05, FR-06).
-                "window_switches": None,
+                # null: the signal is not collected (FR-06).
                 "category_minutes": None,
             }
         ],

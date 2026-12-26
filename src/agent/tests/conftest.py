@@ -36,6 +36,7 @@ def make_window():
             mouse_events_per_min=140.5,
             mouse_speed_px_s=412.0,
             mouse_direction_changes=37,
+            window_switches=6,
         )
 
     return make

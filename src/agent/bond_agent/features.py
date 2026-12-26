@@ -11,7 +11,7 @@ from itertools import pairwise
 from statistics import fmean, pvariance
 from typing import Any
 
-from bond_agent.events import InputEvent, KeyClass, KeyStroke, MouseAction, MouseEvent
+from bond_agent.events import InputEvent, KeyClass, KeyStroke, MouseAction, MouseEvent, WindowSwitch
 
 MIN_ACTIVE_SECONDS = 30  # FR-10
 
@@ -47,6 +47,7 @@ class WindowFeatures:
     mouse_events_per_min: float
     mouse_speed_px_s: float
     mouse_direction_changes: int
+    window_switches: int | None  # None: they cannot be counted on this system
 
     def to_dict(self) -> dict[str, Any]:
         start = datetime.fromtimestamp(self.start, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -54,8 +55,14 @@ class WindowFeatures:
 
 
 def compute_features(
-    events: Sequence[InputEvent], start: float, window_seconds: int
+    events: Sequence[InputEvent],
+    start: float,
+    window_seconds: int,
+    count_switches: bool = True,
 ) -> WindowFeatures:
+    switches = sum(isinstance(e, WindowSwitch) for e in events)
+    # A window can also change without the user, so a switch is not activity.
+    events = [e for e in events if not isinstance(e, WindowSwitch)]
     strokes = sorted((e for e in events if isinstance(e, KeyStroke)), key=lambda s: s.pressed_at)
     mouse = sorted((e for e in events if isinstance(e, MouseEvent)), key=lambda m: m.at)
     minutes = window_seconds / 60
@@ -74,6 +81,7 @@ def compute_features(
         mouse_events_per_min=round(len(mouse) / minutes, 2),
         mouse_speed_px_s=round(speed, 1),
         mouse_direction_changes=turns,
+        window_switches=switches if count_switches else None,
     )
 
 

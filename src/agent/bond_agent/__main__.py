@@ -18,11 +18,12 @@ from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS
 from bond_agent.capture import InputCapture
 from bond_agent.client import GatewayClient, SignInError
-from bond_agent.events import InputEvent, KeyStroke
+from bond_agent.events import InputEvent, KeyStroke, MouseEvent
 from bond_agent.log import setup_logging
 from bond_agent.replay import ReplayError, read_events
 from bond_agent.settings import Settings, SettingsError, load_settings
 from bond_agent.store import Store
+from bond_agent.switches import SwitchCounter, find_active_window
 
 
 def run(settings: Settings) -> int:
@@ -87,7 +88,12 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
     )
 
     def count(event: InputEvent) -> None:
-        counts[f"key {event.key_class}" if isinstance(event, KeyStroke) else event.action] += 1
+        if isinstance(event, KeyStroke):
+            counts[f"key {event.key_class}"] += 1
+        elif isinstance(event, MouseEvent):
+            counts[event.action] += 1
+        else:
+            counts["window switch"] += 1
         aggregator.add(event)
 
     if replay:
@@ -100,7 +106,13 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
     else:
         capture = InputCapture(count)
         capture.start()
-        time.sleep(seconds)
+        active_window = find_active_window()
+        switches = SwitchCounter(count, active_window) if active_window else None
+        end = time.monotonic() + seconds
+        while (left := end - time.monotonic()) > 0:
+            if switches:
+                switches.poll()
+            time.sleep(min(left, 1))
         capture.stop()
     aggregator.flush()
     for name, number in sorted(counts.items()):
