@@ -52,6 +52,9 @@ MANIFEST
 *.joblib
 *.onnx
 
+# Generated test data (python -m poc.batches)
+src/ml/generated/
+
 # Testing & Linting (Python)
 .pytest_cache/
 .tox/

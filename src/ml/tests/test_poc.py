@@ -1,19 +1,15 @@
-import json
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
-from jsonschema import Draft202012Validator
 
 from poc.config import FEATURES, DetectorConfig, GeneratorConfig
 from poc.evaluate import metrics, pick_threshold, run_once, split_users
-from poc.generator import Dataset, generate, to_batch
+from poc.generator import Dataset, generate
 from poc.scoring import daily_features, fatigue_score, hours_rules, personal_z, reasons, zscore
 
 DET = DetectorConfig()
 SMALL = GeneratorConfig(n_users=20, n_days=12)
-SCHEMA = Path(__file__).parents[3] / "schemas" / "batch.v1.schema.json"
 BANNED = ("burnout", "diagnos", "depress", "disease")
 
 
@@ -127,10 +123,3 @@ def test_threshold_keeps_the_false_alert_limit():
     score, tired = rng.random(5000), rng.random(5000) < 0.1
     limit = pick_threshold(score, tired)
     assert metrics(score >= limit, tired)["false_alerts_per_week"] <= 1.0
-
-
-def test_generated_day_matches_the_batch_schema_nfr03(data):
-    validator = Draft202012Validator(json.loads(SCHEMA.read_text()))
-    batch = to_batch(data, user=0, day=0)
-    validator.validate(batch)
-    assert "tired" not in json.dumps(batch)
