@@ -88,7 +88,7 @@ The single entry point for the agent and the dashboard. It provides REST/JSON an
 
 It also owns:
 
-- **Device pairing:** the dashboard shows a one-time code; the agent sends it once and gets a device token linked to the user (FR-38).
+- **Device pairing:** the agent asks for a one-time link and opens it in the browser. The user reads the consent text and presses **Agree and start**; the agent gets a device token linked to the user (FR-31, FR-38). Agent tokens can send data but not read or delete it.
 - **Agent access tokens:** the device token is not used to call the API. The agent sends it to `POST /api/v1/devices/token` and gets a JWT access token valid for 15 minutes, like every other client (NFR-12). It uses this JWT for batches, data deletion and the WebSocket, and asks for a new one shortly before it expires. If the employee unlinks the device, the gateway marks the device token as revoked, so the agent cannot get a new JWT and loses access within 15 minutes at most.
 - **Agent channel:** the WebSocket hub that relays dashboard commands to the agent and agent heartbeats to the dashboard (FR-46).
 - **Consent and audit log:** an append-only log of consent changes, pauses, settings and admin configuration changes. Employees see their own history; HR / Admin can export the log, which holds events and never metrics (FR-40).
@@ -134,8 +134,8 @@ Reads tasks from the Jira/Linear mock client. Gets the user's high-focus interva
 | Desktop agent → Gateway | REST/JSON over HTTPS (httpx) | `POST /api/v1/batches` (response: pending alerts), `DELETE /api/v1/me/data` |
 | Dashboard → Gateway | REST/JSON over HTTPS + WebSocket | `GET /api/v1/me/summary`, `GET /api/v1/me/trend?days=7|30`, `GET /api/v1/me/suggestions`, `POST /api/v1/me/alerts/{id}/ack`, `POST /api/v1/me/alerts/{id}/snooze`, `PUT /api/v1/me/settings`, `GET /api/v1/me/export?format=csv|json`, `GET /api/v1/teams/{id}/aggregate`, `GET /api/v1/org/trends`, `PUT /api/v1/admin/thresholds`, `WS /api/v1/ws` |
 | Desktop agent ↔ Gateway | WebSocket (wss) | `WS /api/v1/agent`: heartbeat every minute; commands `pause`, `resume`, `update_settings`, `update_consent`; `alert` |
-| Desktop agent → Gateway | REST/JSON | `POST /api/v1/devices/pair {code}` → device token; `POST /api/v1/devices/token {device_token}` → JWT access token (15 min) |
-| Dashboard → Gateway (new) | REST/JSON | `POST /api/v1/devices/pair-code`, `GET /api/v1/me/consent-history`, `PUT /api/v1/me/consent`, `POST /api/v1/me/checkins`, `POST /api/v1/me/alerts/{id}/feedback`, `POST /api/v1/me/support-requests`, `DELETE /api/v1/me/support-requests/{id}`, `GET /api/v1/teams/{id}/after-hours`, `GET /api/v1/hr/support-requests`, `PATCH /api/v1/hr/support-requests/{id}`, `GET /api/v1/admin/audit-log/export` |
+| Desktop agent → Gateway | REST/JSON | `POST /api/v1/devices/link {os, consent_version}` → link for the browser and a secret; `POST /api/v1/devices/pair {secret}` → device token after the user agreed; `POST /api/v1/devices/token {device_token}` → JWT access token (15 min) |
+| Dashboard → Gateway (new) | REST/JSON | `POST /api/v1/devices/approve {code, consent_version}`, `GET /api/v1/me/consent-history`, `PUT /api/v1/me/consent`, `POST /api/v1/me/checkins`, `POST /api/v1/me/alerts/{id}/feedback`, `POST /api/v1/me/support-requests`, `DELETE /api/v1/me/support-requests/{id}`, `GET /api/v1/teams/{id}/after-hours`, `GET /api/v1/hr/support-requests`, `PATCH /api/v1/hr/support-requests/{id}`, `GET /api/v1/admin/audit-log/export` |
 | Gateway → Telemetry | NATS JetStream | subject `telemetry.batch.v1` |
 | Gateway → Telemetry | gRPC + Protobuf | `GetSummary`, `GetTrend`, `GetTeamAggregate`, `GetAfterHoursHeatmap`, `SaveSelfReport`, `GetStateSnapshot`, `DeleteUserData` |
 | Gateway → Task | gRPC + Protobuf | `GetSuggestions` |

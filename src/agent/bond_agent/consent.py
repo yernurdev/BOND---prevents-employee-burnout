@@ -1,37 +1,11 @@
+# the text itself is in the dashboard: src/dashboard/src/connect/ConsentText.tsx
+
 import time
 
 from bond_agent.store import Store
 
-# bump it when the text changes, everyone gets asked again
-VERSION = 3
-
-TEXT = """\
-BOND looks for signs of overload in how you work, compared with your own usual rhythm.
-
-Collected, as a summary of every 5 minutes:
-  - typing rhythm: speed, time between keys, share of corrections
-  - mouse: speed, number of movements and direction changes
-  - how often you change the active window, but not which one
-  - active time, work sessions and breaks
-
-The server also knows if this program is running, so the dashboard can show it.
-
-Never collected:
-  - what you type, which keys you press, passwords
-  - screenshots, window titles, web addresses, files
-
-Who can see it:
-  - the summaries: only you. On the server they have an ID instead of your name
-  - your team lead and HR: only team totals, for groups of 5 or more people
-
-An algorithm computes the level. It says nothing about your health, and no decision about
-you is made from it automatically.
-
-You can stop at any time with the button on the page Your data of the dashboard, or with
-bond-agent consent --withdraw
-Both also delete what is still on this computer. Summaries that were already sent stay on
-the server.
-"""
+# same number as in ConsentText.tsx. Bump both when the text changes, everyone gets asked again
+VERSION = 4
 
 
 def is_given(store: Store) -> bool:

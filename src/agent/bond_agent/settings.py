@@ -1,7 +1,7 @@
 import logging
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -19,8 +19,6 @@ class Settings:
     window_seconds: int
     log_level: int
     data_dir: Path
-    email: str
-    password: str = field(repr=False)
 
 
 def load_settings(env: Mapping[str, str]) -> Settings:
@@ -29,8 +27,6 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         window_seconds=_window_seconds(env.get("AGENT_BATCH_INTERVAL_SECONDS", "300")),
         log_level=_log_level(env.get("LOG_LEVEL", "info")),
         data_dir=_data_dir(env),
-        email=env.get("AGENT_EMAIL", ""),
-        password=env.get("AGENT_PASSWORD", ""),
     )
 
 

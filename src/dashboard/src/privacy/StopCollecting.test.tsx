@@ -38,7 +38,7 @@ it('shows how to start the agent when it does not run', async () => {
   stub();
   openApp('/privacy');
   expect(await screen.findByText('BOND is not connected from your computer.')).toBeVisible();
-  expect(screen.getByText('python -m bond_agent')).toBeVisible();
+  expect(screen.getByText('Start BOND')).toBeVisible();
 });
 
 it('reminds on My day that collecting is stopped', async () => {

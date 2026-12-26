@@ -1,4 +1,5 @@
 import threading
+from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any
 
@@ -15,6 +16,17 @@ class SignInError(Exception):
     pass
 
 
+class LinkExpiredError(Exception):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    secret: str
+    url: str
+    expires_in: int
+
+
 class Answer(Enum):
     STORED = auto()
     REFUSED = auto()  # broken batch, no point in retrying
@@ -22,25 +34,43 @@ class Answer(Enum):
 
 
 class GatewayClient:
-    # no refresh token yet, so we keep the password in memory and just log in again
-
-    def __init__(
-        self,
-        url: str,
-        email: str,
-        password: str,
-        transport: httpx.BaseTransport | None = None,
-    ):
-        self._credentials = {"email": email, "password": password}
+    def __init__(self, url: str, transport: httpx.BaseTransport | None = None):
+        self._sign_in: tuple[str, dict[str, str]] | None = None
         self._lock = threading.Lock()
         self._http = httpx.Client(base_url=url, timeout=TIMEOUT_S, transport=transport)
+
+    def use_device(self, token: str) -> None:
+        self._sign_in = ("/devices/token", {"device_token": token})
+
+    def use_password(self, email: str, password: str) -> None:
+        # only for the test accounts of make demo
+        self._sign_in = ("/auth/login", {"email": email, "password": password})
 
     def close(self) -> None:
         self._http.close()
 
+    def new_link(self, system: str, consent_version: int) -> Link:
+        body = {"os": system, "consent_version": consent_version}
+        response = self._request("POST", "/devices/link", json=body)
+        return Link(
+            _field(response, "secret"), _field(response, "url"), _field(response, "expires_in", int)
+        )
+
+    def pick_up_token(self, secret: str) -> str | None:
+        """None = the user has not agreed yet."""
+        response = self._request("POST", "/devices/pair", json={"secret": secret})
+        if response.status_code == 202:
+            return None
+        if response.status_code == 404:
+            raise LinkExpiredError
+        return _field(response, "device_token")
+
     def sign_in(self) -> str:
+        if self._sign_in is None:
+            raise SignInError
+        path, credentials = self._sign_in
         self._http.headers.pop("Authorization", None)
-        response = self._request("POST", "/auth/login", json=self._credentials)
+        response = self._request("POST", path, json=credentials)
         if response.status_code in (400, 401):
             raise SignInError
         self._http.headers["Authorization"] = f"Bearer {_field(response, 'access_token')}"

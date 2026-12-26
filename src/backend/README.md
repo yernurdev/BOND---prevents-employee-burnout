@@ -103,6 +103,10 @@ Both take the user from the token. A wrong parameter gives 400 `invalid_date` or
 | `GET /api/v1/me/collection` | dashboard | `stopped`, `agent_online` (seen in the last 15 seconds), `agent_collecting` |
 | `PUT /api/v1/me/collection` | dashboard | `{"stopped": true}` stops, `false` starts again (FR-34) |
 | `POST /api/v1/me/agent` | agent, every 3 seconds | `{"collecting": true}`, the answer has `stopped` |
+| `POST /api/v1/devices/link` | agent, no token | `{"os": "macos", "consent_version": 4}`, the answer has `url` for the browser and `secret`, both work for 10 minutes |
+| `POST /api/v1/devices/approve` | dashboard | the button **Agree and start**: `{"code", "consent_version"}`. Also turns collecting back on |
+| `POST /api/v1/devices/pair` | agent, no token | `{"secret"}`: 202 while nobody agreed, then `device_token`, once |
+| `POST /api/v1/devices/token` | agent, no token | `{"device_token"}`, the answer is the same as after a login. This token is only for `/me`, `/me/agent` and `/batches` |
 
 While it is stopped, `POST /batches` answers 409 `collection_stopped`, so nothing new is stored even from an agent that has not noticed yet.
 

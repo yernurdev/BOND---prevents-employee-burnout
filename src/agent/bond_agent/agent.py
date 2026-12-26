@@ -7,7 +7,7 @@ from bond_agent import __version__, consent
 from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS, save_window
 from bond_agent.capture import InputCapture
-from bond_agent.client import GatewayClient, SignInError, Unavailable
+from bond_agent.client import GatewayClient, Unavailable
 from bond_agent.events import Emit
 from bond_agent.features import WindowFeatures
 from bond_agent.log import log
@@ -38,8 +38,7 @@ def find_account(store: Store, client: GatewayClient) -> str:
     if known not in (None, user_id):
         # new person = new consent
         consent.withdraw(store)
-        store.set("user_id", user_id)
-        raise AgentError("this is another account, it needs its own consent: bond-agent consent")
+        raise AgentError("this is another account, it needs its own consent: start BOND again")
     store.set("user_id", user_id)
     return user_id
 
@@ -52,7 +51,7 @@ def run(
     active_window: ActiveWindow | None = None,
 ) -> None:
     if not consent.is_given(store):
-        raise AgentError("nothing is collected without your consent: bond-agent consent")
+        raise AgentError("nothing is collected without your consent")
     user_id = find_account(store, client)
     sender = Sender(store, client, user_id)
     remote = RemoteSwitch(store, client, user_id)
@@ -86,10 +85,7 @@ def run(
             log.info("collecting is stopped in the dashboard")
         remote.report(on)
 
-    try:
-        remote.check()
-    except SignInError:
-        raise AgentError("the server refused the sign-in") from None
+    remote.check()
     log.info("agent %s started", __version__)
     try:
         listen(not remote.stopped)

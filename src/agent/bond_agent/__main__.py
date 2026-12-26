@@ -1,5 +1,4 @@
 import argparse
-import getpass
 import json
 import os
 import signal
@@ -11,7 +10,7 @@ from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
 
-from bond_agent import __version__, agent, consent
+from bond_agent import __version__, agent, consent, link
 from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS
 from bond_agent.capture import InputCapture
@@ -27,55 +26,43 @@ from bond_agent.switches import SwitchCounter, find_active_window
 def run(settings: Settings) -> int:
     if settings.window_seconds != WINDOW_SECONDS:
         return _fail(f"AGENT_BATCH_INTERVAL_SECONDS must be {WINDOW_SECONDS} to send batches")
+    stop = threading.Event()
+    for name in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(name, lambda *_: stop.set())
     store = Store(settings.data_dir / "agent.db")
+    client = GatewayClient(settings.gateway_url)
     try:
-        if not consent.is_given(store):
-            return _fail("nothing is collected without your consent: bond-agent consent")
-        client = GatewayClient(settings.gateway_url, *_ask_account(settings))
-        stop = threading.Event()
-        for name in (signal.SIGINT, signal.SIGTERM):  # after the questions, so Ctrl+C works there
-            signal.signal(name, lambda *_: stop.set())
-        try:
-            agent.run(store, client, stop)
-        finally:
-            client.close()
-    except agent.AgentError as error:
-        return _fail(str(error))
-    except EOFError:
-        return _fail("cannot ask for the account here: set AGENT_EMAIL and AGENT_PASSWORD")
+        if link.is_linked(store):
+            client.use_device(store.get("device_token") or "")
+            try:
+                return _collect(store, client, stop)
+            except SignInError:
+                pass  # the server doesn't know this computer anymore
+        link.connect(store, client, stop, _print)
+        return _collect(store, client, stop)
+    except (agent.AgentError, link.NotConnected) as error:
+        return 0 if stop.is_set() else _fail(str(error))
     except SignInError:
-        return _fail("the server does not accept this e-mail and password")
+        return _fail("the server refused this computer, start BOND again")
     finally:
+        client.close()
         store.close()
+
+
+def _collect(store: Store, client: GatewayClient, stop: threading.Event) -> int:
+    _print("Starting BOND. Keep this window open, Ctrl+C stops it.")
+    agent.run(store, client, stop)
     return 0
 
 
-def _ask_account(settings: Settings) -> tuple[str, str]:
-    return (
-        settings.email or input("E-mail: ").strip(),
-        settings.password or getpass.getpass("Password: "),
-    )
-
-
-def ask_consent(settings: Settings, withdraw: bool) -> int:
+def withdraw(settings: Settings) -> int:
     store = Store(settings.data_dir / "agent.db")
     try:
-        if withdraw:
-            consent.withdraw(store)
-            _print("Consent is withdrawn. Collection stops and data that was not sent is deleted.")
-            return 0
-        if consent.is_given(store):
-            _print("You have already agreed. To stop: bond-agent consent --withdraw")
-            return 0
-        _print(consent.TEXT)
-        if _read_line("Do you agree? Type yes or no: ").strip().lower() != "yes":
-            _print("Nothing will be collected.")
-            return 1
-        consent.give(store)
-        _print("Thank you. Start the agent: bond-agent")
-        return 0
+        consent.withdraw(store)
     finally:
         store.close()
+    _print("Consent is withdrawn. Collection stops and data that was not sent is deleted.")
+    return 0
 
 
 def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int:
@@ -118,15 +105,9 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
     return 0
 
 
-def _read_line(question: str) -> str:
-    try:
-        return input(question)
-    except EOFError:  # no terminal, silence is not a yes
-        return ""
-
-
 def _print(text: str) -> None:
     sys.stdout.write(text + "\n")
+    sys.stdout.flush()
 
 
 def _fail(text: str) -> int:
@@ -138,8 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bond-agent", description="BOND desktop agent")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
-    agree = commands.add_parser("consent", help="read what is collected and agree")
-    agree.add_argument("--withdraw", action="store_true", help="stop and delete unsent data")
+    commands.add_parser("withdraw", help="take back the consent and delete unsent data")
     check = commands.add_parser("check-input", help="show event counts and features, store nothing")
     source = check.add_mutually_exclusive_group()
     source.add_argument("--seconds", type=float, default=10, help="how long to listen")
@@ -153,8 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         return _fail(str(error))
     setup_logging(settings.log_level)
 
-    if args.command == "consent":
-        return ask_consent(settings, args.withdraw)
+    if args.command == "withdraw":
+        return withdraw(settings)
     if args.command == "check-input":
         return check_input(args.seconds, args.replay, settings.window_seconds)
 
