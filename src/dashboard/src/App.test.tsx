@@ -52,7 +52,8 @@ describe('login', () => {
   it('signs out', async () => {
     signInAs('employee');
     openApp('/today');
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Account/ }));
+    fireEvent.click(await screen.findByText('Sign out'));
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible();
     expect(sessionStorage.getItem('bond-session')).not.toContain('employee@bond.test');
   });
@@ -61,8 +62,9 @@ describe('login', () => {
 describe('pages by role', () => {
   it('does not show the team page to an employee', async () => {
     signInAs('employee');
+    stubApi({ '/me/trend': [200, { days: [] }] });
     openApp('/team');
-    expect(await title()).toBe('My day');
+    expect(await title()).toBe('Nothing recorded today yet');
     expect(screen.queryByRole('link', { name: 'Team' })).toBeNull();
   });
 

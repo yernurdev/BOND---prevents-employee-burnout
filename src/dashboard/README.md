@@ -31,16 +31,19 @@ The test accounts are in [src/backend/README.md](../backend/README.md#database).
 
 Hiding a page from a role is only for convenience. The backend checks every request.
 
-## My day
+## Pages
 
-The page asks `GET /me/summary` for the local day once a minute, so a new batch is visible within 60 seconds (NFR-08).
+The pages: **My day** (one day in 5-minute bars), **Trend** (7 or 30 days of one signal) and **Your data** (what is collected, download as CSV or JSON). "Usual" is the range of your own last 28 days, shown from 5 days on. It is simple statistics in [`src/data/usual.ts`](src/data/usual.ts), not the risk level of the ML module.
 
-| The page says              | When                                                                      |
-| :------------------------- | :------------------------------------------------------------------------ |
-| No data                    | The server has nothing for this day                                       |
-| Not enough data            | Less than one hour of usable windows (FR-10)                              |
-| Calibrating, _n_ of 5 days | The baseline is not ready (FR-11). The numbers are shown, but no level    |
-| Usual rhythm known         | The baseline is ready. The level itself comes with the ML Service (FR-13) |
+The pages ask `GET /me/trend` and `GET /me/windows` once a minute, so a new batch is visible within 60 seconds (NFR-08).
+
+| My day says                        | When                                                     |
+| :--------------------------------- | :------------------------------------------------------- |
+| Nothing recorded                   | The server has nothing for this day                      |
+| Not enough data                    | Less than one hour of usable windows (FR-10)             |
+| BOND is learning your usual rhythm | Fewer than 5 earlier days with enough data (FR-11)       |
+| A usual day                        | Every signal is within the usual range                   |
+| You corrected more than usual, ... | The signal that changed most, and up to two more (FR-30) |
 
 If the server stops answering, the last numbers stay on the screen with a note. A test checks that the interface has no medical words (NFR-18).
 

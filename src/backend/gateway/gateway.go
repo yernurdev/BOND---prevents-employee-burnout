@@ -46,6 +46,8 @@ func (g *Gateway) Handler() http.Handler {
 	api := r.Group("/api/v1", g.authenticate)
 	api.GET("/me", g.me)
 	api.GET("/me/summary", g.summary)
+	api.GET("/me/trend", g.trend)
+	api.GET("/me/windows", g.windows)
 	api.POST("/batches", g.receiveBatch)
 	return r
 }

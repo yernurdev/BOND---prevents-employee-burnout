@@ -1,110 +1,117 @@
 import { Alert, Button, Skeleton } from 'antd';
-import { useState } from 'react';
-import { CategoryList } from './CategoryList';
-import { DayRhythm } from './DayRhythm';
-import { addDays, dayTitle, duration, toDay } from './format';
+import { useSearchParams } from 'react-router-dom';
+import { type Day, useDays, useWindows } from '../data/api';
+import { dayTitle, toDay, weekday } from '../data/format';
+import { biggestChanges, daysBefore, DAYS_NEEDED, percent } from '../data/usual';
+import { DayFacts } from './DayFacts';
+import { DayRibbon } from './DayRibbon';
 import { SignalList } from './SignalList';
-import { StateCard } from './StateCard';
-import { type Summary, useSummary } from './summary';
-import styles from './today.module.css';
+import { WeekStrip } from './WeekStrip';
+import styles from './TodayPage.module.css';
 
 export function TodayPage() {
   const today = toDay(new Date());
-  // null = today, so it flips by itself after midnight
-  const [chosen, setChosen] = useState<string | null>(null);
-  const day = chosen ?? today;
-  const { data, isError, isPending, refetch } = useSummary(day);
-
-  function open(next: string) {
-    setChosen(next >= today ? null : next);
-  }
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('day');
+  const day = asked && /^\d{4}-\d\d-\d\d$/.test(asked) && asked < today ? asked : today;
+  const { data: days, isError, isPending, refetch } = useDays(today);
+  const { data: windows } = useWindows(day);
+  const current = days?.find((d) => d.date === day);
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <h1>{day === today ? 'My day' : dayTitle(day)}</h1>
-          <p className="muted">
-            {day === today && dayTitle(day)}
-            {data?.updated_at && ` · updated ${time(data.updated_at)}`}
-          </p>
-        </div>
-        <div className={styles.days}>
-          <Button aria-label="Previous day" onClick={() => open(addDays(day, -1))}>
-            ←
-          </Button>
-          <Button disabled={day === today} onClick={() => open(today)}>
-            Today
-          </Button>
-          <Button
-            aria-label="Next day"
-            disabled={day === today}
-            onClick={() => open(addDays(day, 1))}
-          >
-            →
-          </Button>
-        </div>
-      </header>
-
       {isError && (
         <Alert
           type="warning"
           showIcon
           title={
-            data
+            days
               ? 'The server does not answer. These are the last known numbers.'
               : 'The server does not answer.'
           }
           action={<Button onClick={() => void refetch()}>Try again</Button>}
         />
       )}
-      {isPending && <Skeleton active />}
-      {data && <Day summary={data} />}
-
-      <p className={`muted ${styles.note}`}>
-        Only you see this page. The numbers are computed by an algorithm, and no decision about you
-        is made from them automatically.
-      </p>
-    </div>
-  );
-}
-
-function Day({ summary }: { summary: Summary }) {
-  const { session_lengths_min: sessions, break_lengths_min: breaks } = summary;
-  return (
-    <>
-      <StateCard summary={summary} />
-      {summary.updated_at && (
+      {isPending && <Skeleton active paragraph={{ rows: 10 }} />}
+      {days && (
         <>
-          <dl className={styles.tiles}>
-            <Tile name="Active time" value={duration(summary.active_min)} />
-            <Tile name="Work sessions" value={String(sessions.length)} />
-            <Tile name="Breaks" value={String(breaks.length)} />
-            {/* the agent doesn't know working hours yet, so 0 may just mean "not measured" */}
-            {summary.after_hours_min > 0 && (
-              <Tile name="After hours" value={duration(summary.after_hours_min)} />
-            )}
-          </dl>
-          {sessions.length > 0 && <DayRhythm sessions={sessions} breaks={breaks} />}
-          <div className={styles.columns}>
-            <SignalList signals={summary.signals} />
-            {summary.category_min && <CategoryList minutes={summary.category_min} />}
-          </div>
+          <section className={styles.hero}>
+            <div className={styles.heroTop}>
+              <p>{dayTitle(day)}</p>
+              <WeekStrip
+                days={days}
+                today={today}
+                day={day}
+                onOpen={(next) => setParams(next === today ? {} : { day: next })}
+              />
+            </div>
+            <Headline days={days} day={current} isToday={day === today} />
+            {current && windows && <DayRibbon key={day} windows={windows} />}
+          </section>
+          {current && (
+            <div className={styles.columns}>
+              <SignalList days={days} day={current} />
+              <DayFacts days={days} day={current} isToday={day === today} />
+            </div>
+          )}
         </>
       )}
-    </>
-  );
-}
-
-function Tile({ name, value }: { name: string; value: string }) {
-  return (
-    <div className={styles.tile}>
-      <dt className="muted">{name}</dt>
-      <dd>{value}</dd>
     </div>
   );
 }
 
-function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+interface HeadlineProps {
+  days: Day[];
+  day: Day | undefined;
+  isToday: boolean;
+}
+
+function Headline({ days, day, isToday }: HeadlineProps) {
+  const [title, text] = headline(days, day, isToday);
+  return (
+    <div>
+      <h1>{title}</h1>
+      <p className={styles.sub}>{text}</p>
+    </div>
+  );
+}
+
+function headline(days: Day[], day: Day | undefined, isToday: boolean): [string, string] {
+  if (!day) {
+    return isToday
+      ? [
+          'Nothing recorded today yet',
+          'Start the BOND agent on your computer. The first numbers come in 5 minutes.',
+        ]
+      : ['Nothing was recorded on this day', 'Pick another day above.'];
+  }
+  if (!day.enough_data) {
+    return [
+      isToday ? 'Not enough data yet today' : 'Too little input on this day',
+      'BOND needs about an hour of typing and mouse work. A day of reading or meetings is not a bad day.',
+    ];
+  }
+  const known = daysBefore(days, day.date).length;
+  if (known < DAYS_NEEDED) {
+    return [
+      'BOND is learning your usual rhythm',
+      `${known} of ${DAYS_NEEDED} days are ready. After that you will see what is different from your usual days.`,
+    ];
+  }
+  const when = isToday ? 'today' : `on ${weekday(day.date, 'long')}`;
+  const [first, ...others] = biggestChanges(days, day);
+  if (!first) {
+    return [
+      `A usual day${isToday ? ' so far' : ''}`,
+      `Everything is within your usual range, compared with ${known} earlier days.`,
+    ];
+  }
+  const rest = others
+    .slice(0, 2)
+    .map((c) => `${c.signal.label.toLowerCase()} ${percent(c.share)}`)
+    .join(', ');
+  return [
+    `${first.share > 0 ? first.signal.more : first.signal.less} ${when}`,
+    `${first.signal.label} ${percent(first.share)}${rest && `, ${rest}`}, compared with ${known} earlier days.`,
+  ];
 }

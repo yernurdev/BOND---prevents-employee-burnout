@@ -81,6 +81,15 @@ The schema is copied to `gateway/`, because Go can only embed files of its own m
 
 `signals` are means over the usable windows: in working hours and with at least 30 active seconds. A day counts for the calibration if it is before `date` and has enough data. There is no risk level yet: it comes with the baseline (BURN-40) and the ML Service.
 
+## Trend and windows
+
+| Endpoint | Answer |
+| :--- | :--- |
+| `GET /api/v1/me/trend?to=2026-10-23&days=30` | `{"days": [...]}`, oldest first, at most 90 days. Each day has `date`, `active_min`, `session_lengths_min`, `break_lengths_min`, `enough_data` and `signals`. Days without data are left out |
+| `GET /api/v1/me/windows?date=2026-10-23` | `{"windows": [...]}`, the 5-minute windows of that day: `start` in UTC, `active_seconds`, `insufficient` and the signals |
+
+Both take the user from the token. A wrong parameter gives 400 `invalid_date` or `invalid_days`.
+
 ## New endpoints
 
 New endpoints go in the `api` group in [`gateway.go`](gateway/gateway.go), which checks the token. `caller(c)` returns the ID and the role.

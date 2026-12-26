@@ -28,3 +28,15 @@ export function duration(minutes: number): string {
 export function number(value: number, digits = 0): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: digits });
 }
+
+export function weekday(day: string, style: 'short' | 'long' = 'short'): string {
+  return new Date(`${day}T12:00`).toLocaleDateString('en-GB', { weekday: style });
+}
+
+export function shortDate(day: string): string {
+  return new Date(`${day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+export function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}

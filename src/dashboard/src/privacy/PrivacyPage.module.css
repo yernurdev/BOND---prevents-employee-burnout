@@ -1,0 +1,75 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 720px);
+  gap: 48px;
+}
+
+.page section {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.list b {
+  display: block;
+  font-weight: 600;
+}
+
+.list small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.list em {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.list em[data-on='true'] {
+  color: var(--blue-deep);
+  font-weight: 600;
+}
+
+.never {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+}
+
+.raw {
+  width: 100%;
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--sunken);
+  font-size: 13px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.command {
+  font-size: 16px;
+}

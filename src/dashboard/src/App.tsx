@@ -5,7 +5,9 @@ import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TeamPage } from './pages/TeamPage';
+import { PrivacyPage } from './privacy/PrivacyPage';
 import { TodayPage } from './today/TodayPage';
+import { TrendPage } from './trend/TrendPage';
 
 export function App() {
   return (
@@ -15,6 +17,8 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/today" replace />} />
           <Route path="/today" element={<TodayPage />} />
+          <Route path="/trend" element={<TrendPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route element={<RequireAuth roles={TEAM_ROLES} />}>
             <Route path="/team" element={<TeamPage />} />
           </Route>

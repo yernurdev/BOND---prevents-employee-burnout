@@ -1,0 +1,42 @@
+.facts dl {
+  margin-top: 12px;
+}
+
+.facts dl > div {
+  padding: 14px 0;
+}
+
+.facts dl > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.facts small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.rest {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+}

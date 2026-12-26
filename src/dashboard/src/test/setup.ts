@@ -8,7 +8,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// antd needs it, jsdom doesn't have it
+// antd needs these two, jsdom doesn't have them
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 window.matchMedia = (query) =>
   ({
     matches: false,
