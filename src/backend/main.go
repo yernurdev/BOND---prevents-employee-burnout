@@ -3,17 +3,15 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"log"
 	"net/http"
 	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-)
 
-//go:embed schemas.sql
-var schemasSQL string
+	"github.com/yernurdev/bond/src/backend/db"
+)
 
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -24,8 +22,16 @@ func main() {
 	if err != nil {
 		log.Fatalf("db config: %v", err)
 	}
-	if _, err := pool.Exec(ctx, schemasSQL); err != nil {
-		log.Fatalf("create schemas: %v", err)
+	applied, err := db.Migrate(ctx, pool)
+	if err != nil {
+		log.Fatalf("migrate: %v", err)
+	}
+	log.Printf("migrations applied: %d", applied)
+	if os.Getenv("SEED_TEST_USERS") == "true" {
+		if err := db.SeedTestUsers(ctx, pool); err != nil {
+			log.Fatalf("seed test users: %v", err)
+		}
+		log.Print("test users are enabled")
 	}
 
 	http.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

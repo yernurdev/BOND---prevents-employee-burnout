@@ -173,7 +173,7 @@ docker compose up -d --build --wait   # or: make up
 curl http://localhost:8080/healthz    # ok
 ```
 
-This starts PostgreSQL and the Go backend; the backend creates the database schemas `gateway`, `telemetry` and `tasks`. If port 5432 or 8080 is busy, change `POSTGRES_PORT` or `GATEWAY_PORT` in `.env`.
+This starts PostgreSQL and the Go backend; the backend runs the database migrations and adds the test accounts ([src/backend/README.md](src/backend/README.md)). If port 5432 or 8080 is busy, change `POSTGRES_PORT` or `GATEWAY_PORT` in `.env`.
 
 ### Commands
 
