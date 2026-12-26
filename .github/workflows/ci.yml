@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch stops the old run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -48,7 +47,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The agent runs on Windows and macOS (NFR-21).
         os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
@@ -92,7 +90,6 @@ jobs:
       - run: npm run build
 
   demo:
-    # The whole system in Docker: agent -> backend -> summary.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

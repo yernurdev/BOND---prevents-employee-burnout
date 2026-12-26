@@ -1,6 +1,6 @@
 import pytest
 
-from bond_agent.events import KeyClass, KeyStroke, MouseAction, MouseEvent
+from bond_agent.events import KeyClass, KeyStroke, MouseAction, MouseEvent, WindowSwitch
 from bond_agent.replay import ReplayError, read_events
 
 KEY = '{"type": "key", "pressed_at": 1, "released_at": 1.1, "key_class": "correction"}'
@@ -37,3 +37,9 @@ def test_bad_line_is_reported_by_number_only(line):
         list(read_events([MOVE, line]))
     assert str(error.value) == "line 2 is not a valid event"
     assert error.value.__cause__ is None
+
+
+def test_reads_a_window_switch():
+    assert list(read_events(['{"type": "switch", "at": 1.5}'])) == [WindowSwitch(1.5)]
+    with pytest.raises(ReplayError):
+        list(read_events(['{"type": "switch", "at": 1.5, "title": "x"}']))

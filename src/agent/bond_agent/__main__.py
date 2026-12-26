@@ -1,5 +1,3 @@
-"""Command line entry point: python -m bond_agent"""
-
 import argparse
 import getpass
 import json
@@ -18,11 +16,12 @@ from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS
 from bond_agent.capture import InputCapture
 from bond_agent.client import GatewayClient, SignInError
-from bond_agent.events import InputEvent, KeyStroke
+from bond_agent.events import InputEvent, KeyStroke, MouseEvent
 from bond_agent.log import setup_logging
 from bond_agent.replay import ReplayError, read_events
 from bond_agent.settings import Settings, SettingsError, load_settings
 from bond_agent.store import Store
+from bond_agent.switches import SwitchCounter, find_active_window
 
 
 def run(settings: Settings) -> int:
@@ -30,11 +29,11 @@ def run(settings: Settings) -> int:
         return _fail(f"AGENT_BATCH_INTERVAL_SECONDS must be {WINDOW_SECONDS} to send batches")
     store = Store(settings.data_dir / "agent.db")
     try:
-        if not consent.is_given(store):  # before the password: there is nothing to sign in for
+        if not consent.is_given(store):
             return _fail("nothing is collected without your consent: bond-agent consent")
         client = GatewayClient(settings.gateway_url, *_ask_account(settings))
         stop = threading.Event()
-        for name in (signal.SIGINT, signal.SIGTERM):  # not earlier: Ctrl+C works in the questions
+        for name in (signal.SIGINT, signal.SIGTERM):  # after the questions, so Ctrl+C works there
             signal.signal(name, lambda *_: stop.set())
         try:
             agent.run(store, client, stop)
@@ -80,14 +79,18 @@ def ask_consent(settings: Settings, withdraw: bool) -> int:
 
 
 def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int:
-    """Print event counts and window features to see that capture works. Nothing is stored."""
     counts: Counter[str] = Counter()
     aggregator = WindowAggregator(
         window_seconds, lambda window: _print(json.dumps(window.to_dict(), indent=2))
     )
 
     def count(event: InputEvent) -> None:
-        counts[f"key {event.key_class}" if isinstance(event, KeyStroke) else event.action] += 1
+        if isinstance(event, KeyStroke):
+            counts[f"key {event.key_class}"] += 1
+        elif isinstance(event, MouseEvent):
+            counts[event.action] += 1
+        else:
+            counts["window switch"] += 1
         aggregator.add(event)
 
     if replay:
@@ -100,7 +103,13 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
     else:
         capture = InputCapture(count)
         capture.start()
-        time.sleep(seconds)
+        active_window = find_active_window()
+        switches = SwitchCounter(count, active_window) if active_window else None
+        end = time.monotonic() + seconds
+        while (left := end - time.monotonic()) > 0:
+            if switches:
+                switches.poll()
+            time.sleep(min(left, 1))
         capture.stop()
     aggregator.flush()
     for name, number in sorted(counts.items()):
@@ -112,7 +121,7 @@ def check_input(seconds: float, replay: Path | None, window_seconds: int) -> int
 def _read_line(question: str) -> str:
     try:
         return input(question)
-    except EOFError:  # no terminal: silence is not consent
+    except EOFError:  # no terminal, silence is not a yes
         return ""
 
 

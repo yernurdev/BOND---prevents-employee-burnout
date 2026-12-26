@@ -6,7 +6,6 @@ interface Props {
   breaks: number[];
 }
 
-/** Sessions and breaks of the day in order. The width of a part is its length (FR-18). */
 export function DayRhythm({ sessions, breaks }: Props) {
   const parts = sessions.flatMap((minutes, i) => {
     const pause = breaks[i];

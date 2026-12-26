@@ -38,8 +38,6 @@ class FakeClient:
 
 
 class FakeCapture:
-    """Emits one key when it starts and then calls the given function."""
-
     def __init__(self, emit, then):
         self.emit, self.then = emit, then
         self.running = False
@@ -55,7 +53,15 @@ class FakeCapture:
         self.running = False
 
 
-def run(store, client, then=None):
+class FastEvent:
+    def __init__(self, event):
+        self.event = event
+
+    def wait(self, timeout):
+        return self.event.is_set()
+
+
+def run(store, client, then=None, active_window=lambda: 1):
     stop = threading.Event()
     captures = []
 
@@ -63,7 +69,7 @@ def run(store, client, then=None):
         captures.append(FakeCapture(emit, then or stop.set))
         return captures[0]
 
-    agent.run(store, client, stop, make_capture)
+    agent.run(store, client, stop, make_capture, active_window)
     return captures[0]
 
 
@@ -82,6 +88,23 @@ def test_collects_and_sends_after_consent(store, schema):
     assert capture.was_started and not capture.running
     assert len(client.batches) == 1
     schema.validate(client.batches[0])
+
+
+def test_window_switches_are_in_the_batch(store):
+    consent.give(store)
+    client = FakeClient()
+    stop = threading.Event()
+    windows = iter([1, 2, None, 2, 1])
+
+    def active_window():
+        window = next(windows, "end")
+        if window == "end":
+            stop.set()
+            return None
+        return window
+
+    agent.run(store, client, FastEvent(stop), lambda emit: FakeCapture(emit, int), active_window)
+    assert sum(b["windows"][0]["window_switches"] for b in client.batches) == 2
 
 
 def test_withdrawal_stops_capture_and_drops_the_open_window(store):

@@ -26,7 +26,6 @@ def path(points, step_s=0.05):
 
 
 def test_input_intensity():
-    """Acceptance test of FR-02: 300 presses and 600 moves in one window."""
     events = [stroke(i) for i in range(300)] + [move(i / 2, i) for i in range(600)]
     result = features(events)
     assert result.keys_per_min == 60
@@ -35,7 +34,6 @@ def test_input_intensity():
 
 
 def test_typing_features():
-    """Acceptance test of FR-03: dwell 100 ms, flight 200 ms, 10 % corrections."""
     result = features(
         [
             stroke(i * 0.3, 0.1, KeyClass.CORRECTION if i % 10 == 0 else KeyClass.OTHER)
@@ -54,7 +52,6 @@ def test_variance():
 
 @pytest.mark.parametrize(("active", "insufficient"), [(10, True), (29, True), (30, False)])
 def test_little_activity_is_insufficient(active, insufficient):
-    """Acceptance test of FR-10."""
     result = features([stroke(i) for i in range(active)])
     assert result.active_seconds == active
     assert result.insufficient is insufficient
@@ -146,7 +143,6 @@ def test_to_dict_uses_utc_time_and_schema_names():
 
 
 def test_cursor_jump_is_not_movement():
-    """Remote desktop and some apps move the cursor across the screen at once."""
     before = [move(i * 0.01, i * 4) for i in range(11)]  # 400 px/s
     after = [move(0.11 + i * 0.01, 3000 - i * 4) for i in range(11)]
     result = features(before + after)

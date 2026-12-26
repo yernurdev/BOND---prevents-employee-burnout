@@ -1,11 +1,11 @@
-/** "2026-12-28" of the local calendar. toISOString would give the UTC day. */
+// toISOString would give the UTC day
 export function toDay(date: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
 export function addDays(day: string, days: number): string {
-  const date = new Date(`${day}T12:00`); // noon: a clock change cannot move it to another day
+  const date = new Date(`${day}T12:00`); // noon, so DST can't shift the day
   date.setDate(date.getDate() + days);
   return toDay(date);
 }

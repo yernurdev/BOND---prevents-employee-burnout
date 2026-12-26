@@ -10,7 +10,7 @@ import styles from './today.module.css';
 
 export function TodayPage() {
   const today = toDay(new Date());
-  // null means today, so the page moves to the new day by itself after midnight.
+  // null = today, so it flips by itself after midnight
   const [chosen, setChosen] = useState<string | null>(null);
   const day = chosen ?? today;
   const { data, isError, isPending, refetch } = useSummary(day);
@@ -80,7 +80,7 @@ function Day({ summary }: { summary: Summary }) {
             <Tile name="Active time" value={duration(summary.active_min)} />
             <Tile name="Work sessions" value={String(sessions.length)} />
             <Tile name="Breaks" value={String(breaks.length)} />
-            {/* The agent does not know the working hours yet, so 0 can also mean "not measured". */}
+            {/* the agent doesn't know working hours yet, so 0 may just mean "not measured" */}
             {summary.after_hours_min > 0 && (
               <Tile name="After hours" value={duration(summary.after_hours_min)} />
             )}

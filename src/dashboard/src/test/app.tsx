@@ -8,7 +8,6 @@ import { type Role, signOut, useSession } from '../auth/session';
 
 type Answer = [status: number, body: unknown];
 
-/** Opens the whole app at an address. */
 export function openApp(path: string) {
   render(
     <QueryClientProvider client={queryClient}>
@@ -28,7 +27,6 @@ export function resetSession() {
   signOut();
 }
 
-/** Answers requests by path. A path that is not listed gets 404. */
 export function stubApi(answers: Record<string, Answer | (() => Answer)>) {
   const fetch = vi.fn((url: string, init: RequestInit) => {
     void init;

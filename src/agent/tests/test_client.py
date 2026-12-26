@@ -10,8 +10,6 @@ BATCH = {"batch_id": "b1", "pseudo_user_id": USER}
 
 
 class Server:
-    """A small gateway. Its tokens stop working when expire() is called."""
-
     def __init__(self):
         self.password = "right"
         self.user_id = USER
