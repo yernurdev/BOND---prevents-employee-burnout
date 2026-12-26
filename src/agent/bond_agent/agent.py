@@ -7,10 +7,11 @@ from bond_agent import __version__, consent
 from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS, save_window
 from bond_agent.capture import InputCapture
-from bond_agent.client import GatewayClient, Unavailable
+from bond_agent.client import GatewayClient, SignInError, Unavailable
 from bond_agent.events import Emit
 from bond_agent.features import WindowFeatures
 from bond_agent.log import log
+from bond_agent.remote import RemoteSwitch
 from bond_agent.sender import Sender
 from bond_agent.store import Store
 from bond_agent.switches import ActiveWindow, SwitchCounter, find_active_window
@@ -54,31 +55,58 @@ def run(
         raise AgentError("nothing is collected without your consent: bond-agent consent")
     user_id = find_account(store, client)
     sender = Sender(store, client, user_id)
+    remote = RemoteSwitch(store, client, user_id)
+    collecting = False
 
     def on_window(window: WindowFeatures) -> None:
-        # could be withdrawn while the window was open
-        if consent.is_given(store) and save_window(store, user_id, window, time.time()):
+        # could be withdrawn or stopped while the window was open
+        if not collecting or not consent.is_given(store):
+            return
+        if save_window(store, user_id, window, time.time()):
             sender.wake()
 
     active_window = active_window or find_active_window()
     aggregator = WindowAggregator(
         WINDOW_SECONDS, on_window, count_switches=active_window is not None
     )
-    switches = SwitchCounter(aggregator.add, active_window) if active_window else None
     capture = make_capture(aggregator.add)
-    sender.start()
-    capture.start()
-    log.info("agent %s started, collecting", __version__)
+    switches = None
+
+    def listen(on: bool) -> None:
+        nonlocal collecting, switches
+        collecting = on
+        if on:
+            switches = SwitchCounter(aggregator.add, active_window) if active_window else None
+            capture.start()
+            log.info("collecting")
+        else:
+            capture.stop()
+            aggregator.flush()  # collecting is off, so the open window is dropped
+            store.drop_unsent(user_id)
+            log.info("collecting is stopped in the dashboard")
+        remote.report(on)
+
     try:
+        remote.check()
+    except SignInError:
+        raise AgentError("the server refused the sign-in") from None
+    log.info("agent %s started", __version__)
+    try:
+        listen(not remote.stopped)
+        remote.start()
+        sender.start()
         while not stop.wait(timeout=1):
             if not consent.is_given(store):
                 log.info("consent is withdrawn")
                 break
-            if switches:
+            if collecting == remote.stopped:
+                listen(not remote.stopped)
+            if collecting and switches:
                 switches.poll()
             aggregator.tick(time.time())
     finally:
         capture.stop()
         aggregator.flush()
+        remote.close()
         sender.stop()
     log.info("agent stopped, %d batches wait to be sent", store.count_batches())

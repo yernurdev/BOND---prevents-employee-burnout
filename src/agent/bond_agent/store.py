@@ -3,6 +3,7 @@
 import json
 import sqlite3
 import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,20 @@ class Store:
     def remove_batch(self, batch_id: str) -> None:
         with self._lock, self._db:
             self._db.execute("DELETE FROM batches WHERE batch_id = ?", (batch_id,))
+
+    def drop_unsent(self, user_id: str) -> None:
+        # their windows too, or they would still count as work time of the day
+        with self._lock, self._db:
+            rows = self._db.execute("SELECT body FROM batches WHERE user_id = ?", (user_id,))
+            starts = [
+                (user_id, int(datetime.fromisoformat(window["start"]).timestamp()))
+                for (body,) in rows.fetchall()
+                for window in json.loads(body)["windows"]
+            ]
+            self._db.executemany(
+                "DELETE FROM active_windows WHERE user_id = ? AND start = ?", starts
+            )
+            self._db.execute("DELETE FROM batches WHERE user_id = ?", (user_id,))
 
     def count_batches(self) -> int:
         with self._lock:

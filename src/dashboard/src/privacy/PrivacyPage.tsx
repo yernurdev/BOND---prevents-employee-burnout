@@ -1,4 +1,4 @@
-import { App, Button, Typography } from 'antd';
+import { App, Button } from 'antd';
 import { queryClient } from '../api/queryClient';
 import { authorizedRequest } from '../auth/session';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { SIGNALS } from '../data/signals';
 import { usePageTitle } from '../usePageTitle';
 import { downloadData } from './exportData';
 import styles from './PrivacyPage.module.css';
+import { StopCollecting } from './StopCollecting';
 
 export function PrivacyPage() {
   usePageTitle('Your data');
@@ -69,19 +70,7 @@ export function PrivacyPage() {
 
           <Download today={today} />
 
-          <section>
-            <h2>Stop collecting</h2>
-            <p>
-              Run this in the folder src/agent on your computer. Collection stops in about a second.
-            </p>
-            <Typography.Text code copyable className={styles.command}>
-              python -m bond_agent consent --withdraw
-            </Typography.Text>
-            <p className="muted">
-              What is not sent yet is deleted from your computer. To remove the rest, delete it
-              below.
-            </p>
-          </section>
+          <StopCollecting />
 
           <Delete hasData={Boolean(days?.length)} />
         </div>
@@ -102,7 +91,7 @@ function Delete({ hasData }: { hasData: boolean }) {
     modal.confirm({
       title: 'Delete all your data from the server?',
       content:
-        'Every day and every record is removed at once. It cannot be undone, and BOND starts learning your usual rhythm again. If the agent is running, it goes on sending new records.',
+        'Every day and every record is removed at once. It cannot be undone, and BOND starts learning your usual rhythm again. New records keep coming until you press Stop collecting.',
       okText: 'Delete all',
       okButtonProps: { danger: true },
       autoFocusButton: 'cancel',

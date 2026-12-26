@@ -96,6 +96,16 @@ Both take the user from the token. A wrong parameter gives 400 `invalid_date` or
 
 `GET /api/v1/team/trend?to=2026-10-23&days=28` is for `manager` (their team) and `hr_admin` (all teams), others get 403 `forbidden`. It returns `name`, `members`, `min_people` and `days` with averages per person: `active_min`, `longest_min`, `breaks`, `after_hours_min`. Only employees count, not the manager. A day with fewer than 5 active people has `"enough": false` and no numbers (FR-22). There are no user IDs in the answer.
 
+## Stop collecting
+
+| Endpoint | Who calls it | What it does |
+| :--- | :--- | :--- |
+| `GET /api/v1/me/collection` | dashboard | `stopped`, `agent_online` (seen in the last 15 seconds), `agent_collecting` |
+| `PUT /api/v1/me/collection` | dashboard | `{"stopped": true}` stops, `false` starts again (FR-34) |
+| `POST /api/v1/me/agent` | agent, every 3 seconds | `{"collecting": true}`, the answer has `stopped` |
+
+While it is stopped, `POST /batches` answers 409 `collection_stopped`, so nothing new is stored even from an agent that has not noticed yet.
+
 ## Delete my data
 
 `DELETE /api/v1/me/data` removes all batches and windows of the caller and answers 204 (FR-33). The account stays.

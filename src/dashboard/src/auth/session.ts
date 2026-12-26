@@ -82,10 +82,14 @@ export async function restoreSession(): Promise<void> {
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
-export async function authorizedRequest<T>(path: string, method = 'GET'): Promise<T> {
+export async function authorizedRequest<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+): Promise<T> {
   const { token, user } = useSession.getState();
   try {
-    return await request<T>(path, { method, token: token ?? undefined });
+    return await request<T>(path, { method, body, token: token ?? undefined });
   } catch (error) {
     if (!isUnauthorized(error)) throw error;
   }
@@ -99,5 +103,5 @@ export async function authorizedRequest<T>(path: string, method = 'GET'): Promis
   // signed out or changed the account while we were waiting
   if (useSession.getState().user !== user) throw new ApiError(401, 'unauthorized');
   useSession.setState({ token: fresh });
-  return request<T>(path, { method, token: fresh });
+  return request<T>(path, { method, body, token: fresh });
 }

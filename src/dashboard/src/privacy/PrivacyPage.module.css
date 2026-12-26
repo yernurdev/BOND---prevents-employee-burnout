@@ -95,6 +95,12 @@
   gap: 12px;
 }
 
-.command {
-  font-size: 16px;
+.state[data-on='true']::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--blue-deep);
 }

@@ -50,6 +50,9 @@ func (g *Gateway) Handler() http.Handler {
 	api.GET("/me/summary", g.summary)
 	api.GET("/me/trend", g.trend)
 	api.GET("/me/windows", g.windows)
+	api.GET("/me/collection", g.getCollection)
+	api.PUT("/me/collection", g.setCollection)
+	api.POST("/me/agent", g.agentCheckIn)
 	api.DELETE("/me/data", g.deleteData)
 	api.GET("/team/trend", g.requireRole("manager", "hr_admin"), g.teamTrend)
 	api.POST("/batches", g.receiveBatch)
@@ -101,8 +104,8 @@ func recovered(c *gin.Context, err any) {
 func logRequests(c *gin.Context) {
 	start := time.Now()
 	c.Next()
-	if c.FullPath() == "/healthz" {
-		return // Docker calls it every few seconds; a failure is logged in health
+	if c.FullPath() == "/healthz" || c.FullPath() == "/api/v1/me/agent" && c.Writer.Status() == http.StatusOK {
+		return // every few seconds; a failure is logged in health
 	}
 	slog.Info("request", "method", c.Request.Method, "route", c.FullPath(),
 		"status", c.Writer.Status(), "ms", time.Since(start).Milliseconds())

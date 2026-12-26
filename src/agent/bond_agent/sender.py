@@ -45,6 +45,8 @@ class Sender:
         try:
             while batch := self._store.next_batch(self._user_id):
                 answer = self._client.send(batch)
+                if answer is Answer.STOPPED:
+                    return True  # the agent deletes the rest itself
                 if answer is Answer.REFUSED:
                     log.error("batch %s is not valid and is deleted", batch["batch_id"])
                 # only after the answer. If we crash before this, the server skips the duplicate

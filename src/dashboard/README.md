@@ -33,7 +33,7 @@ Hiding a page from a role is only for convenience. The backend checks every requ
 
 ## Pages
 
-The pages: **My day** (one day in 5-minute bars), **Trend** (7 or 30 days of one signal) **Your data** (what is collected, download as CSV or JSON, delete) and **Team** for managers and HR (averages of at least 5 people). "Usual" is the range of your own last 28 days, shown from 5 days on. It is simple statistics in [`src/data/usual.ts`](src/data/usual.ts), not the risk level of the ML module.
+The pages: **My day** (one day in 5-minute bars), **Trend** (7 or 30 days of one signal) **Your data** (what is collected, stop collecting, download as CSV or JSON, delete) and **Team** for managers and HR (averages of at least 5 people). "Usual" is the range of your own last 28 days, shown from 5 days on. It is simple statistics in [`src/data/usual.ts`](src/data/usual.ts), not the risk level of the ML module.
 
 The pages ask `GET /me/trend` and `GET /me/windows` once a minute, so a new batch is visible within 60 seconds (NFR-08).
 

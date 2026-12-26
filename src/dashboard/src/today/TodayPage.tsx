@@ -1,6 +1,7 @@
 import { Alert, Button, Skeleton } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { type Day, useDays, useWindows } from '../data/api';
+import { useCollection, useSetStopped } from '../data/collection';
 import { clock, dayTitle, toDay, weekday } from '../data/format';
 import { usePageTitle } from '../usePageTitle';
 import { biggestChanges, daysBefore, DAYS_NEEDED, percent } from '../data/usual';
@@ -20,6 +21,8 @@ export function TodayPage() {
   const day = asked && /^\d{4}-\d\d-\d\d$/.test(asked) && asked < today ? asked : today;
   const { data: days, isError, isPending, refetch } = useDays(today);
   const { data: windows } = useWindows(day);
+  const { data: collection } = useCollection();
+  const setStopped = useSetStopped();
   const lastWindow = windows?.[windows.length - 1];
   const current = days?.find((d) => d.date === day);
 
@@ -35,6 +38,18 @@ export function TodayPage() {
               : 'The server does not answer.'
           }
           action={<Button onClick={() => void refetch()}>Try again</Button>}
+        />
+      )}
+      {collection?.stopped && (
+        <Alert
+          type="info"
+          showIcon
+          title="Collecting is stopped. Nothing new is recorded."
+          action={
+            <Button loading={setStopped.isPending} onClick={() => setStopped.mutate(false)}>
+              Start again
+            </Button>
+          }
         />
       )}
       {isPending && <Skeleton active paragraph={{ rows: 10 }} />}
