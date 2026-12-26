@@ -1,8 +1,6 @@
 """Generated 5-minute windows for many people. No real person's data is used."""
 
-import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
@@ -51,42 +49,3 @@ def generate(cfg: GeneratorConfig, seed: int) -> Dataset:
     usable = rng.random(cells) < np.where(reading, 0.08, 0.75)[..., None]
     active_seconds = np.where(usable, rng.integers(60, 301, cells), rng.integers(0, 30, cells))
     return Dataset(windows, active_seconds, active_hours, long_stretches, late_minutes, tired)
-
-
-def to_batch(data: Dataset, user: int, day: int) -> dict:
-    """One generated day in the format of schemas/batch.v1.schema.json."""
-    current = date(2026, 1, 5) + timedelta(days=day)
-    start = datetime(current.year, current.month, current.day, 4, 0, tzinfo=UTC)
-    rows = []
-    for w in range(data.active_seconds.shape[2]):
-        value = {name: float(data.windows[name][user, day, w]) for name in FEATURES}
-        seconds = int(data.active_seconds[user, day, w])
-        rows.append(
-            {
-                "start": (start + timedelta(minutes=5 * w)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "active_seconds": seconds,
-                "insufficient": seconds < 30,
-                "outside_working_hours": False,
-                "keys_per_min": value["keys_per_min"],
-                "dwell_ms": {"mean": value["dwell_ms"], "var": 0.0},
-                "flight_ms": {"mean": value["flight_ms"], "var": 0.0},
-                "correction_rate": value["correction_rate"],
-                "mouse_events_per_min": 0.0,
-                "mouse_speed_px_s": value["mouse_speed_px_s"],
-                "mouse_direction_changes": round(value["mouse_direction_changes"]),
-                "window_switches": round(value["window_switches"]),
-                "category_minutes": None,
-            }
-        )
-    return {
-        "batch_id": str(uuid.UUID(int=user * 1000 + day)),
-        "pseudo_user_id": f"u_{user:08x}",
-        "schema_version": 1,
-        "windows": rows,
-        "day": {
-            "date": current.isoformat(),
-            "session_lengths_min": [],
-            "break_lengths_min": [],
-            "after_hours_min": round(float(data.late_minutes[user, day])),
-        },
-    }
