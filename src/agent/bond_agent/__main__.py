@@ -6,6 +6,8 @@ import sys
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
@@ -23,32 +25,44 @@ from bond_agent.single import AlreadyRunning, single
 from bond_agent.store import Store
 from bond_agent.switches import SwitchCounter, find_active_window
 
+STOP_WAIT_S = 20  # a running agent may still be sending a batch
 
-def run(settings: Settings) -> int:
+
+def run(settings: Settings, user: str | None = None) -> int:
+    """user: who pressed the button in the dashboard. Another account needs its own consent."""
     if settings.window_seconds != WINDOW_SECONDS:
         return _fail(f"AGENT_BATCH_INTERVAL_SECONDS must be {WINDOW_SECONDS} to send batches")
-    try:
-        with single(settings.data_dir / "agent.lock"):
-            return _run(settings)
-    except AlreadyRunning:
-        return _fail("BOND is already running, look for its other window")
+    with ExitStack() as held:
+        return _run(settings, user, held)
 
 
-def _run(settings: Settings) -> int:
+def _run(settings: Settings, user: str | None, held: ExitStack) -> int:
+    lock = settings.data_dir / "agent.lock"
+    locked = False
+
+    def take_over() -> None:
+        if not locked:
+            consent.suspend(store)
+            held.enter_context(single(lock, STOP_WAIT_S))
+
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: stop.set())
     store = Store(settings.data_dir / "agent.db")
     client = GatewayClient(settings.gateway_url)
     try:
-        if link.is_linked(store):
+        if link.is_linked(store) and user in (None, store.get("user_id")):
+            held.enter_context(single(lock))
+            locked = True
             client.use_device(store.get("device_token") or "")
             try:
                 return _collect(store, client, stop)
             except SignInError:
                 pass  # the server doesn't know this computer anymore
-        link.connect(store, client, stop, _print)
+        link.connect(store, client, stop, _print, take_over=take_over)
         return _collect(store, client, stop)
+    except AlreadyRunning:
+        return _fail("BOND is already running, look for its other window")
     except (agent.AgentError, link.NotConnected) as error:
         return 0 if stop.is_set() else _fail(str(error))
     except SignInError:
@@ -64,12 +78,15 @@ def _collect(store: Store, client: GatewayClient, stop: threading.Event) -> int:
     return 0
 
 
-def open_from_link() -> int:
+def open_from_link(url: str) -> int:
     """Start from the dashboard: the folder is random and the window closes at the end."""
     os.chdir(Path(__file__).resolve().parents[1])  # .env is searched from here
     code = 1
     try:
-        code = main([])
+        user = startlink.asked_user(url)
+        code = _start(lambda settings: run(settings, user))
+    except startlink.WrongLink:
+        code = _fail("this link is not from the BOND dashboard")
     finally:
         if code:
             input("Press Enter to close this window")
@@ -155,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("withdraw", help="take back the consent and delete unsent data")
     commands.add_parser("register-link", help="let the dashboard start the agent (Windows)")
     commands.add_parser("unregister-link", help="undo register-link")
-    commands.add_parser("open", help="used by the button in the dashboard")
+    opened = commands.add_parser("open", help="used by the button in the dashboard")
+    opened.add_argument("url", nargs="?", default="bond://start")
     check = commands.add_parser("check-input", help="show event counts and features, store nothing")
     source = check.add_mutually_exclusive_group()
     source.add_argument("--seconds", type=float, default=10, help="how long to listen")
@@ -163,23 +181,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "open":
-        return open_from_link()
+        return open_from_link(args.url)
     if args.command in ("register-link", "unregister-link"):
         return change_link(args.command == "register-link")
 
+    if args.command == "withdraw":
+        return _start(withdraw)
+    if args.command == "check-input":
+        return _start(lambda s: check_input(args.seconds, args.replay, s.window_seconds))
+    return _start(run)
+
+
+def _start(command: Callable[[Settings], int]) -> int:
     load_dotenv(find_dotenv(usecwd=True))
     try:
         settings = load_settings(os.environ)
     except SettingsError as error:
         return _fail(str(error))
     setup_logging(settings.log_level)
-
-    if args.command == "withdraw":
-        return withdraw(settings)
-    if args.command == "check-input":
-        return check_input(args.seconds, args.replay, settings.window_seconds)
-
-    return run(settings)
+    return command(settings)
 
 
 if __name__ == "__main__":

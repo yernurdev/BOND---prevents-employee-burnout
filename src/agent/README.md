@@ -12,9 +12,9 @@ Then double click `Start BOND.command` (macOS) or `Start BOND.bat` (Windows) in 
 
 ### Start from the dashboard (Windows)
 
-Run once in `src\agent`: `..\..\.venv\Scripts\python -m bond_agent register-link`. It adds the link `bond://start` for the current user, no administrator is needed. After that the button **Start BOND** on **My day** and **Your data** starts the agent; the browser asks first. Run it again if the project folder moves. `unregister-link` removes the link.
+Run once in `src\agent`: `..\..\.venv\Scripts\python -m bond_agent register-link`. It adds the link `bond://start` for the current user, no administrator is needed. After that the button **Start BOND** on **My day** and **Your data** starts the agent; the browser asks first. If this computer is connected to another account, the consent page opens, and after **Agree and start** the agent of the previous account stops. Run `register-link` again if the project folder moves. `unregister-link` removes the link.
 
-Any site can open this link, so it can only start the agent: nothing from the link is used, and without consent nothing is collected ([`bond_agent/startlink.py`](bond_agent/startlink.py)). Only one agent can run at a time ([`bond_agent/single.py`](bond_agent/single.py)). On macOS a link needs an `.app`, so it comes with the installer.
+Any site can open this link, so it can only start the agent: the only thing read from it is the ID of the account that is signed in, any other link is refused, and without consent nothing is collected ([`bond_agent/startlink.py`](bond_agent/startlink.py)). Only one agent can run at a time ([`bond_agent/single.py`](bond_agent/single.py)). On macOS a link needs an `.app`, so it comes with the installer.
 
 ### Start from a terminal
 

@@ -58,7 +58,7 @@ export function TodayPage() {
         <Alert
           type="info"
           showIcon
-          title="BOND is not running on your computer"
+          title="BOND is not running for your account"
           description={<StartBond />}
         />
       )}

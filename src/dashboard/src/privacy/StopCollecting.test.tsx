@@ -37,7 +37,7 @@ it('shows how to start the agent when it does not run', async () => {
   state = { stopped: false, agent_online: false, agent_collecting: false };
   stub();
   openApp('/privacy');
-  expect(await screen.findByText('BOND is not connected from your computer.')).toBeVisible();
+  expect(await screen.findByText('BOND is not running for your account.')).toBeVisible();
   expect(screen.getByText('Start BOND')).toBeVisible();
 });
 

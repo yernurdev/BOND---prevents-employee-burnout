@@ -30,8 +30,13 @@ def connect(
     stop: threading.Event,
     say: Callable[[str], None],
     open_page: OpenPage = webbrowser.open,
+    take_over: Callable[[], None] = lambda: None,
 ) -> None:
-    """Waits for the button Agree. Nothing is collected before it (FR-31)."""
+    """Waits for the button Agree. Nothing is collected before it (FR-31).
+
+    take_over stops an agent that still runs for the previous account. It is called only after
+    Agree, so with "Not now" everything stays as it was.
+    """
     try:
         link = client.new_link("windows" if sys.platform == "win32" else "macos", consent.VERSION)
     except Unavailable:
@@ -50,17 +55,20 @@ def connect(
         except LinkExpiredError:
             break
         if token:
-            _remember(store, client, token)
+            _remember(store, client, token, take_over)
             return
     raise NotConnected("nobody agreed in the browser, nothing is collected")
 
 
-def _remember(store: Store, client: GatewayClient, token: str) -> None:
+def _remember(
+    store: Store, client: GatewayClient, token: str, take_over: Callable[[], None]
+) -> None:
     client.use_device(token)
     try:
         user_id = client.sign_in()
     except Unavailable:
         raise NotConnected("the connection was lost, try again") from None
+    take_over()
     if store.get("user_id") != user_id:
         store.clear()  # nothing of the previous person stays
     store.set("user_id", user_id)
