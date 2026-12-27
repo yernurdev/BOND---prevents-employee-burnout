@@ -1,5 +1,6 @@
 import { Button } from 'antd';
 import { type Collection, isChanging, useCollection, useSetStopped } from '../data/collection';
+import { StartBond } from '../data/StartBond';
 import styles from './PrivacyPage.module.css';
 
 export function StopCollecting() {
@@ -17,11 +18,7 @@ export function StopCollecting() {
           <Button loading={isPending} onClick={() => mutate(!state.stopped)}>
             {state.stopped ? 'Start again' : 'Stop collecting'}
           </Button>
-          {!state.stopped && !state.agent_online && (
-            <p className="muted">
-              To start it, open <b>Start BOND</b> in the BOND folder on your computer.
-            </p>
-          )}
+          {!state.stopped && !state.agent_online && <StartBond />}
           {!state.stopped && (
             <p className="muted">
               Records that are not sent yet are deleted from your computer when you stop. What is on

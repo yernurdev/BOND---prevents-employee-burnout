@@ -10,7 +10,7 @@ from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
 
-from bond_agent import __version__, agent, consent, link
+from bond_agent import __version__, agent, consent, link, startlink
 from bond_agent.aggregator import WindowAggregator
 from bond_agent.batch import WINDOW_SECONDS
 from bond_agent.capture import InputCapture
@@ -19,6 +19,7 @@ from bond_agent.events import InputEvent, KeyStroke, MouseEvent
 from bond_agent.log import setup_logging
 from bond_agent.replay import ReplayError, read_events
 from bond_agent.settings import Settings, SettingsError, load_settings
+from bond_agent.single import AlreadyRunning, single
 from bond_agent.store import Store
 from bond_agent.switches import SwitchCounter, find_active_window
 
@@ -26,6 +27,14 @@ from bond_agent.switches import SwitchCounter, find_active_window
 def run(settings: Settings) -> int:
     if settings.window_seconds != WINDOW_SECONDS:
         return _fail(f"AGENT_BATCH_INTERVAL_SECONDS must be {WINDOW_SECONDS} to send batches")
+    try:
+        with single(settings.data_dir / "agent.lock"):
+            return _run(settings)
+    except AlreadyRunning:
+        return _fail("BOND is already running, look for its other window")
+
+
+def _run(settings: Settings) -> int:
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: stop.set())
@@ -52,6 +61,30 @@ def run(settings: Settings) -> int:
 def _collect(store: Store, client: GatewayClient, stop: threading.Event) -> int:
     _print("Starting BOND. Keep this window open, Ctrl+C stops it.")
     agent.run(store, client, stop)
+    return 0
+
+
+def open_from_link() -> int:
+    """Start from the dashboard: the folder is random and the window closes at the end."""
+    os.chdir(Path(__file__).resolve().parents[1])  # .env is searched from here
+    code = 1
+    try:
+        code = main([])
+    finally:
+        if code:
+            input("Press Enter to close this window")
+    return code
+
+
+def change_link(register: bool) -> int:
+    if sys.platform != "win32":
+        return _fail("the start button of the dashboard works only on Windows")
+    if register:
+        startlink.register()
+        _print("Done: the button Start BOND in the dashboard now starts the agent.")
+    else:
+        startlink.unregister()
+        _print("Done: the dashboard can no longer start the agent.")
     return 0
 
 
@@ -120,11 +153,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("withdraw", help="take back the consent and delete unsent data")
+    commands.add_parser("register-link", help="let the dashboard start the agent (Windows)")
+    commands.add_parser("unregister-link", help="undo register-link")
+    commands.add_parser("open", help="used by the button in the dashboard")
     check = commands.add_parser("check-input", help="show event counts and features, store nothing")
     source = check.add_mutually_exclusive_group()
     source.add_argument("--seconds", type=float, default=10, help="how long to listen")
     source.add_argument("--replay", type=Path, help="read events from this file instead")
     args = parser.parse_args(argv)
+
+    if args.command == "open":
+        return open_from_link()
+    if args.command in ("register-link", "unregister-link"):
+        return change_link(args.command == "register-link")
 
     load_dotenv(find_dotenv(usecwd=True))
     try:
