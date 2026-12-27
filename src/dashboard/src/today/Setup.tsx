@@ -1,4 +1,5 @@
 import { useCollection } from '../data/collection';
+import { canStart, StartBond } from '../data/StartBond';
 import styles from './Setup.module.css';
 
 export function Setup() {
@@ -20,7 +21,13 @@ export function Setup() {
       <p className="muted">BOND gets its numbers from a small program on your computer.</p>
       <ol>
         <li>
-          Open <b>Start BOND</b> in the BOND folder with a double click.
+          {canStart() ? (
+            <StartBond />
+          ) : (
+            <>
+              Open <b>Start BOND</b> in the BOND folder with a double click.
+            </>
+          )}
         </li>
         <li>
           A page opens in your browser. Read what is collected and press <b>Agree and start</b>.

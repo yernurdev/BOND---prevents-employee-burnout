@@ -17,5 +17,10 @@ def give(store: Store) -> None:
     store.set("consent_version", str(VERSION))
 
 
+def suspend(store: Store) -> None:
+    """A running agent sees this and stops. Unlike withdraw, nothing is deleted."""
+    store.set("consent_version", "")
+
+
 def withdraw(store: Store) -> None:
     store.clear()

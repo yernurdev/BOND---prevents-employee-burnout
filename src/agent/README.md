@@ -10,6 +10,14 @@ Once, from the repository root: `make setup PYTHON=python3.12` (any Python 3.11+
 
 Then double click `Start BOND.command` (macOS) or `Start BOND.bat` (Windows) in the repository root. The first time a page opens in the browser: sign in, read what is collected and press **Agree and start**. After that BOND starts collecting right away. A window is sent when it closes, every 5 minutes, and when the agent stops.
 
+### Start from the dashboard (Windows)
+
+Run once in `src\agent`: `..\..\.venv\Scripts\python -m bond_agent register-link`. It adds the link `bond://start` for the current user, no administrator is needed. After that the button **Start BOND** on **My day** and **Your data** starts the agent; the browser asks first. If this computer is connected to another account, the consent page opens, and after **Agree and start** the agent of the previous account stops. Run `register-link` again if the project folder moves. `unregister-link` removes the link.
+
+Any site can open this link, so it can only start the agent: the only thing read from it is the ID of the account that is signed in, any other link is refused, and without consent nothing is collected ([`bond_agent/startlink.py`](bond_agent/startlink.py)). Only one agent can run at a time ([`bond_agent/single.py`](bond_agent/single.py)). On macOS a link needs an `.app`, so it comes with the installer.
+
+### Start from a terminal
+
 The same from a terminal, in `src/agent`: `../../.venv/bin/python -m bond_agent`. On Windows the interpreter is `..\..\.venv\Scripts\python`.
 
 ## Consent and connection

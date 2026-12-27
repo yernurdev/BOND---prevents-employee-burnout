@@ -2,6 +2,7 @@ import { Alert, Button, Skeleton } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { type Day, useDays, useWindows } from '../data/api';
 import { useCollection, useSetStopped } from '../data/collection';
+import { canStart, StartBond } from '../data/StartBond';
 import { clock, dayTitle, toDay, weekday } from '../data/format';
 import { usePageTitle } from '../usePageTitle';
 import { biggestChanges, daysBefore, DAYS_NEEDED, percent } from '../data/usual';
@@ -25,6 +26,7 @@ export function TodayPage() {
   const setStopped = useSetStopped();
   const lastWindow = windows?.[windows.length - 1];
   const current = days?.find((d) => d.date === day);
+  const hasDays = !!days?.length; // without days Setup has the button
 
   return (
     <div className={styles.page}>
@@ -50,6 +52,14 @@ export function TodayPage() {
               Start again
             </Button>
           }
+        />
+      )}
+      {collection && !collection.stopped && !collection.agent_online && hasDays && canStart() && (
+        <Alert
+          type="info"
+          showIcon
+          title="BOND is not running for your account"
+          description={<StartBond />}
         />
       )}
       {isPending && <Skeleton active paragraph={{ rows: 10 }} />}

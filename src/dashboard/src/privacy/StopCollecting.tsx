@@ -1,5 +1,6 @@
 import { Button } from 'antd';
 import { type Collection, isChanging, useCollection, useSetStopped } from '../data/collection';
+import { StartBond } from '../data/StartBond';
 import styles from './PrivacyPage.module.css';
 
 export function StopCollecting() {
@@ -14,15 +15,14 @@ export function StopCollecting() {
           <p role="status" className={styles.state} data-on={isCollecting(state)}>
             {describe(state)}
           </p>
-          <Button loading={isPending} onClick={() => mutate(!state.stopped)}>
-            {state.stopped ? 'Start again' : 'Stop collecting'}
-          </Button>
-          {!state.stopped && !state.agent_online && (
-            <p className="muted">
-              To start it, open <b>Start BOND</b> in the BOND folder on your computer.
-            </p>
+          {state.stopped || state.agent_online ? (
+            <Button loading={isPending} onClick={() => mutate(!state.stopped)}>
+              {state.stopped ? 'Start again' : 'Stop collecting'}
+            </Button>
+          ) : (
+            <StartBond />
           )}
-          {!state.stopped && (
+          {!state.stopped && state.agent_online && (
             <p className="muted">
               Records that are not sent yet are deleted from your computer when you stop. What is on
               the server stays until you delete it below.
@@ -47,5 +47,5 @@ function describe(state: Collection): string {
   }
   return state.agent_online
     ? 'BOND is collecting on your computer now.'
-    : 'BOND is not connected from your computer.';
+    : 'BOND is not running for your account.';
 }
